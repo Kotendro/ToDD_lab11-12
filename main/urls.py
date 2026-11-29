@@ -25,6 +25,16 @@ def crud_paths(prefix, model, list_view, create_view, update_view, delete_view):
 
 urlpatterns = [
     path("", views.IndexView.as_view(), name="index"),
+    path(
+        "reports/income/",
+        views.IncomeReportView.as_view(),
+        name="income_report",
+    ),
+    path(
+        "reports/income/pdf/",
+        views.IncomeReportPdfView.as_view(),
+        name="income_report_pdf",
+    ),
     *crud_paths(
         "balance",
         models.BalanceOperation,

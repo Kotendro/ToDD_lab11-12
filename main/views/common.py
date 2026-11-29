@@ -1,5 +1,6 @@
 __all__ = [
     "IndexView",
+    "ModelPermissionMixin",
     "BaseModelListView",
     "BaseModelCreateView",
     "BaseModelUpdateView",
@@ -29,9 +30,16 @@ from main.input_rules import apply_input_rule
 
 
 class ModelPermissionMixin(PermissionRequiredMixin):
-    perm_action = (
-        None
-    )
+    """
+    Миксин - доступ к вьюхе по правам пользователя.
+
+    Если у вьюхи указан permission_required (например, у вьюхи отчёта,
+    которой не нужна модель), используется он.
+    Иначе право строится по модели вьюхи и perm_action:
+    view / add / change / delete.
+    """
+
+    perm_action = None
 
     def get_permission_required(self):
         if self.permission_required:
@@ -82,6 +90,16 @@ class IndexView(TemplateView):
                         "items": items,
                     }
                 )
+
+        report_items = []
+        report_items.append(
+            {
+                "title": "Отчёт о доходах",
+                "url": reverse("main:income_report"),
+            }
+        )
+        if report_items:
+            sections.append({"group": "Отчёты", "items": report_items})
 
         context["sections"] = sections
         return context

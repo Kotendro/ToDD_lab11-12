@@ -2,6 +2,11 @@ from .common import (
     IndexView,
 )
 
+from .income_report import (
+    IncomeReportView,
+    IncomeReportPdfView,
+)
+
 from .balance_operation import (
     BalanceOperationListView,
     BalanceOperationCreateView,

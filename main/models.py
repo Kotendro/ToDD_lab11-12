@@ -180,6 +180,7 @@ class BalanceOperation(models.Model):
     operation_datetime = models.DateTimeField(
         "Дата и время операции",
         default=timezone.now,
+        db_index=True,
     )
 
     class Meta:
