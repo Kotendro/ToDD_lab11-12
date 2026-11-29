@@ -5,7 +5,7 @@ __all__ = [
 from django import forms
 from django.db import models
 
-from main.input_rules import apply_input_rule
+from main.common.input_rules import apply_input_rule
 
 
 class ModelFilterForm(forms.Form):
@@ -24,7 +24,7 @@ class ModelFilterForm(forms.Form):
         - остальное      -> текст, вхождение без учёта регистра (__icontains).
 
     Ограничения ввода (только цифры, только буквы и т.д.) берутся
-    из main/input_rules.py - те же, что и у форм создания/редактирования.
+    из main/common/input_rules.py - те же, что и у форм создания/редактирования.
 
     Для шаблона собирается self.groups: список
     {"label": подпись поля модели, "fields": [BoundField, ...]}.

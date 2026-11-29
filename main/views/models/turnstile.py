@@ -1,7 +1,10 @@
-from django.urls import reverse_lazy
-
 from main.models import Turnstile
-from .common import *
+from main.views.common import (
+    BaseModelCreateView,
+    BaseModelDeleteView,
+    BaseModelListView,
+    BaseModelUpdateView,
+)
 
 
 class TurnstileListView(BaseModelListView):

@@ -2,7 +2,7 @@ from main.reports.forms import IncomeReportForm
 from main.reports.income import build_income_report
 from main.reports.pdf import build_income_report_pdf
 
-from .reports_base import BaseReportPdfView, BaseReportView
+from .base import BaseReportPdfView, BaseReportView
 
 
 class IncomeReportView(BaseReportView):

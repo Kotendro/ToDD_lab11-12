@@ -2,7 +2,7 @@ from main.reports.forms import LocationVisitReportForm
 from main.reports.location_visits import build_location_visit_report
 from main.reports.pdf import build_location_visit_report_pdf
 
-from .reports_base import BaseReportPdfView, BaseReportView
+from .base import BaseReportPdfView, BaseReportView
 
 
 class LocationVisitReportView(BaseReportView):

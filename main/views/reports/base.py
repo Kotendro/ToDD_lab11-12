@@ -7,7 +7,7 @@ from django.views.generic import TemplateView
 
 from main.reports.pdf import build_pdf_filename
 
-from .common import ModelPermissionMixin
+from main.views.common import ModelPermissionMixin
 
 
 class BaseReportView(ModelPermissionMixin, TemplateView):

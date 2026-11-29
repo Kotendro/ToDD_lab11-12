@@ -1,8 +1,10 @@
-from django.urls import reverse_lazy
-from django.views.generic import CreateView, UpdateView, DeleteView
-
 from main.models import Location
-from .common import *
+from main.views.common import (
+    BaseModelCreateView,
+    BaseModelDeleteView,
+    BaseModelListView,
+    BaseModelUpdateView,
+)
 
 
 class LocationListView(BaseModelListView):
