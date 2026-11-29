@@ -29,6 +29,12 @@ from main.filters import ModelFilterForm
 from main.input_rules import apply_input_rule
 
 
+REPORTS = [
+    ("Отчёт о доходах", "main:income_report"),
+    ("Отчёт о посещаемости локаций", "main:location_visits_report"),
+]
+
+
 class ModelPermissionMixin(PermissionRequiredMixin):
     """
     Миксин - доступ к вьюхе по правам пользователя.
@@ -91,13 +97,13 @@ class IndexView(TemplateView):
                     }
                 )
 
-        report_items = []
-        report_items.append(
+        report_items = [
             {
-                "title": "Отчёт о доходах",
-                "url": reverse("main:income_report"),
+                "title": title,
+                "url": reverse(url_name),
             }
-        )
+            for title, url_name in REPORTS
+        ]
         if report_items:
             sections.append({"group": "Отчёты", "items": report_items})
 

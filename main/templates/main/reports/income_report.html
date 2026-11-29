@@ -1,95 +1,35 @@
-{% extends "main/base.html" %}
-{% load widget_tweaks report_tags %}
+{% extends "main/reports/base_report.html" %}
+{% load report_tags %}
 
-{% block title %}{{ title }}{% endblock %}
+{% block report_table %}
+<thead class="bg-gray-100">
+    <tr>
+        <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Период</th>
+        <th class="py-3 px-4 text-right text-sm font-semibold text-gray-700 whitespace-nowrap">Пополнения, ₽</th>
+        <th class="py-3 px-4 text-right text-sm font-semibold text-gray-700 whitespace-nowrap">Возвраты, ₽</th>
+        <th class="py-3 px-4 text-right text-sm font-semibold text-gray-700 whitespace-nowrap">Итого, ₽</th>
+    </tr>
+</thead>
+<tbody class="divide-y divide-gray-100">
+    {% for row in report.rows %}
+        <tr>
+            <td class="py-3 px-4 text-gray-700">{{ row.month_label }}</td>
+            <td class="py-3 px-4 text-gray-700 text-right whitespace-nowrap">{{ row.topups|money }}</td>
+            <td class="py-3 px-4 text-gray-700 text-right whitespace-nowrap">{{ row.refunds|money }}</td>
+            <td class="py-3 px-4 text-gray-700 text-right whitespace-nowrap">{{ row.total|money }}</td>
+        </tr>
+    {% endfor %}
+</tbody>
+<tfoot class="bg-gray-50 font-semibold">
+    <tr>
+        <td class="py-3 px-4 text-gray-800">Всего</td>
+        <td class="py-3 px-4 text-gray-800 text-right whitespace-nowrap">{{ report.total_topups|money }}</td>
+        <td class="py-3 px-4 text-gray-800 text-right whitespace-nowrap">{{ report.total_refunds|money }}</td>
+        <td class="py-3 px-4 text-gray-800 text-right whitespace-nowrap">{{ report.total|money }}</td>
+    </tr>
+</tfoot>
+{% endblock %}
 
-{% block content %}
-<h1 class="text-3xl font-bold mb-6 text-gray-800">{{ title }}</h1>
-
-<form method="get" class="mb-6">
-    <input type="hidden" name="submitted" value="1">
-
-    <div class="flex flex-wrap items-end gap-4">
-        <div>
-            <label for="{{ form.period_start.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
-                {{ form.period_start.label }}
-            </label>
-            {% if form.period_start.errors %}
-                {% render_field form.period_start class="block px-3 py-2 border border-red-400" %}
-                <p class="mt-1 text-sm text-red-700">{{ form.period_start.errors|join:" " }}</p>
-            {% else %}
-                {% render_field form.period_start class="block px-3 py-2 border border-gray-300" %}
-            {% endif %}
-        </div>
-
-        <div>
-            <label for="{{ form.period_end.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
-                {{ form.period_end.label }}
-            </label>
-            {% if form.period_end.errors %}
-                {% render_field form.period_end class="block px-3 py-2 border border-red-400" %}
-                <p class="mt-1 text-sm text-red-700">{{ form.period_end.errors|join:" " }}</p>
-            {% else %}
-                {% render_field form.period_end class="block px-3 py-2 border border-gray-300" %}
-            {% endif %}
-        </div>
-
-        <button type="submit" class="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700">
-            Создать
-        </button>
-
-        {% if report %}
-            <a href="{{ pdf_url }}" class="px-4 py-2 bg-green-600 text-white hover:bg-green-700">
-                Сохранить в PDF
-            </a>
-        {% endif %}
-    </div>
-
-    {% if form.non_field_errors %}
-        <div class="mt-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3">
-            {{ form.non_field_errors|join:" " }}
-        </div>
-    {% endif %}
-</form>
-
-{% if report %}
-    <div class="mb-4 text-gray-700">
-        <p><span class="font-semibold">Период:</span> {{ report.period_label }}</p>
-    </div>
-
-    {% if report.has_operations %}
-        <div class="overflow-x-auto">
-            <table class="min-w-full bg-white border border-gray-100">
-                <thead class="bg-gray-100">
-                    <tr>
-                        <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Период</th>
-                        <th class="py-3 px-4 text-right text-sm font-semibold text-gray-700 whitespace-nowrap">Пополнения, ₽</th>
-                        <th class="py-3 px-4 text-right text-sm font-semibold text-gray-700 whitespace-nowrap">Возвраты, ₽</th>
-                        <th class="py-3 px-4 text-right text-sm font-semibold text-gray-700 whitespace-nowrap">Итого, ₽</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100">
-                    {% for row in report.rows %}
-                        <tr>
-                            <td class="py-3 px-4 text-gray-700">{{ row.month_label }}</td>
-                            <td class="py-3 px-4 text-gray-700 text-right whitespace-nowrap">{{ row.topups|money }}</td>
-                            <td class="py-3 px-4 text-gray-700 text-right whitespace-nowrap">{{ row.refunds|money }}</td>
-                            <td class="py-3 px-4 text-gray-700 text-right whitespace-nowrap">{{ row.total|money }}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-                <tfoot class="bg-gray-50 font-semibold">
-                    <tr>
-                        <td class="py-3 px-4 text-gray-800">Всего</td>
-                        <td class="py-3 px-4 text-gray-800 text-right whitespace-nowrap">{{ report.total_topups|money }}</td>
-                        <td class="py-3 px-4 text-gray-800 text-right whitespace-nowrap">{{ report.total_refunds|money }}</td>
-                        <td class="py-3 px-4 text-gray-800 text-right whitespace-nowrap">{{ report.total|money }}</td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
-    {% else %}
-        <p class="text-gray-700 italic">Операций за выбранный период нет.</p>
-    {% endif %}
-{% endif %}
+{% block empty_message %}
+    <p class="text-gray-700 italic">Операций за выбранный период нет.</p>
 {% endblock %}

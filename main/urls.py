@@ -35,6 +35,16 @@ urlpatterns = [
         views.IncomeReportPdfView.as_view(),
         name="income_report_pdf",
     ),
+    path(
+        "reports/location-visits/",
+        views.LocationVisitReportView.as_view(),
+        name="location_visits_report",
+    ),
+    path(
+        "reports/location-visits/pdf/",
+        views.LocationVisitReportPdfView.as_view(),
+        name="location_visits_report_pdf",
+    ),
     *crud_paths(
         "balance",
         models.BalanceOperation,

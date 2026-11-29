@@ -1,9 +1,9 @@
 from django import forms
 
 
-class IncomeReportForm(forms.Form):
+class PeriodReportForm(forms.Form):
     """
-    Параметры отчёта о доходах.
+    Параметры отчёта за период.
 
     Обе даты необязательны: если они не заполнены, отчёт строится
     за всё время. Если заполнена только одна дата - это ошибка,
@@ -45,3 +45,11 @@ class IncomeReportForm(forms.Form):
             )
 
         return cleaned_data
+
+
+class IncomeReportForm(PeriodReportForm):
+    """Параметры отчёта о доходах."""
+
+
+class LocationVisitReportForm(PeriodReportForm):
+    """Параметры отчёта о посещаемости локаций."""

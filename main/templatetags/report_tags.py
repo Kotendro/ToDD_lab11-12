@@ -1,6 +1,6 @@
 from django import template
 
-from main.reports.income import format_money
+from main.reports.common import format_money
 
 register = template.Library()
 

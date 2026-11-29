@@ -7,6 +7,11 @@ from .income_report import (
     IncomeReportPdfView,
 )
 
+from .location_visits_report import (
+    LocationVisitReportView,
+    LocationVisitReportPdfView,
+)
+
 from .balance_operation import (
     BalanceOperationListView,
     BalanceOperationCreateView,

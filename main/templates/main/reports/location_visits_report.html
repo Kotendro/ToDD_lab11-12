@@ -1,0 +1,32 @@
+{% extends "main/reports/base_report.html" %}
+{% load report_tags %}
+
+{% block report_table %}
+<thead class="bg-gray-100">
+    <tr>
+        <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Локация</th>
+        <th class="py-3 px-4 text-right text-sm font-semibold text-gray-700 whitespace-nowrap">Количество посещений</th>
+        <th class="py-3 px-4 text-right text-sm font-semibold text-gray-700 whitespace-nowrap">Получено денег, ₽</th>
+    </tr>
+</thead>
+<tbody class="divide-y divide-gray-100">
+    {% for row in report.rows %}
+        <tr>
+            <td class="py-3 px-4 text-gray-700">{{ row.location_name }}</td>
+            <td class="py-3 px-4 text-gray-700 text-right whitespace-nowrap">{{ row.visits }}</td>
+            <td class="py-3 px-4 text-gray-700 text-right whitespace-nowrap">{{ row.revenue|money }}</td>
+        </tr>
+    {% endfor %}
+</tbody>
+<tfoot class="bg-gray-50 font-semibold">
+    <tr>
+        <td class="py-3 px-4 text-gray-800">Всего</td>
+        <td class="py-3 px-4 text-gray-800 text-right whitespace-nowrap">{{ report.total_visits }}</td>
+        <td class="py-3 px-4 text-gray-800 text-right whitespace-nowrap">{{ report.total_revenue|money }}</td>
+    </tr>
+</tfoot>
+{% endblock %}
+
+{% block empty_message %}
+    <p class="text-gray-700 italic">Проходов за выбранный период нет.</p>
+{% endblock %}

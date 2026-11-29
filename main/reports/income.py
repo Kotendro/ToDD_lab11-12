@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
-from decimal import Decimal, ROUND_HALF_UP
 
 from django.db.models import Q, Sum
 from django.db.models.functions import TruncMonth
@@ -10,43 +9,12 @@ from django.utils import timezone
 
 from main.models import BalanceOperation
 
-ZERO = Decimal("0.00")
-MONEY_STEP = Decimal("0.01")
-
-
-def format_date(value: date | None) -> str:
-    """Дата в формате ДД.ММ.ГГГГ."""
-    if value is None:
-        return ""
-    return value.strftime("%d.%m.%Y")
-
-
-def format_month(value: date) -> str:
-    """Месяц в формате ММ.ГГГГ."""
-    return value.strftime("%m.%Y")
-
-
-def format_money(value: Decimal | int | float | None) -> str:
-    """
-    Денежная сумма в русском формате: 1 234 567,89.
-
-    В отчёте возвраты показываются положительной суммой,
-    поэтому знак минус здесь нужен только для общего итога.
-    """
-    if value is None:
-        value = ZERO
-
-    amount = Decimal(str(value)).quantize(MONEY_STEP, rounding=ROUND_HALF_UP)
-    sign = "-" if amount < 0 else ""
-    integer, fraction = f"{abs(amount):.2f}".split(".")
-
-    groups = []
-    while len(integer) > 3:
-        groups.insert(0, integer[-3:])
-        integer = integer[:-3]
-    groups.insert(0, integer)
-
-    return f"{sign}{' '.join(groups)},{fraction}"
+from .common import (
+    ZERO,
+    PeriodReport,
+    filter_by_period,
+    format_month,
+)
 
 
 def _iter_months(first_month: date, last_month: date):
@@ -82,30 +50,15 @@ class IncomeReportRow:
 
 
 @dataclass(frozen=True)
-class IncomeReport:
-    period_start: date | None
-    period_end: date | None
-    rows: list[IncomeReportRow]
-    total_topups: Decimal
-    total_refunds: Decimal
-    total: Decimal
+class IncomeReport(PeriodReport):
+    rows: list[IncomeReportRow] = field(default_factory=list)
+    total_topups: Decimal = ZERO
+    total_refunds: Decimal = ZERO
+    total: Decimal = ZERO
 
     @property
-    def has_operations(self) -> bool:
+    def has_data(self) -> bool:
         return bool(self.rows)
-
-    @property
-    def period_label(self) -> str:
-        if self.period_start and self.period_end:
-            return (
-                f"с {format_date(self.period_start)} "
-                f"по {format_date(self.period_end)}"
-            )
-        if self.period_start:
-            return f"с {format_date(self.period_start)}"
-        if self.period_end:
-            return f"по {format_date(self.period_end)}"
-        return "за всё время"
 
 
 def build_income_report(
@@ -124,11 +77,12 @@ def build_income_report(
     if period_start and period_end and period_start > period_end:
         raise ValueError("Дата начала периода не может быть позже даты окончания.")
 
-    queryset = BalanceOperation.objects.all()
-    if period_start:
-        queryset = queryset.filter(operation_datetime__date__gte=period_start)
-    if period_end:
-        queryset = queryset.filter(operation_datetime__date__lte=period_end)
+    queryset = filter_by_period(
+        BalanceOperation.objects.all(),
+        "operation_datetime",
+        period_start,
+        period_end,
+    )
 
     monthly_values = (
         queryset.annotate(month=TruncMonth("operation_datetime"))
@@ -151,10 +105,6 @@ def build_income_report(
         return IncomeReport(
             period_start=period_start,
             period_end=period_end,
-            rows=[],
-            total_topups=ZERO,
-            total_refunds=ZERO,
-            total=ZERO,
         )
 
     first_month = (
