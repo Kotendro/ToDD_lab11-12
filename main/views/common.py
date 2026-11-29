@@ -9,24 +9,36 @@ __all__ = [
 from urllib.parse import urlencode
 
 from django.apps import apps
-from django.urls import reverse, NoReverseMatch, reverse_lazy
-from django.shortcuts import redirect
-from django.db import models
-from django.db.models import ProtectedError, RestrictedError
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.contrib import messages
+from django.contrib.auth.mixins import PermissionRequiredMixin
+from django.db import models
+from django.db.models import ProtectedError, Q, RestrictedError
+from django.shortcuts import redirect
+from django.urls import NoReverseMatch, reverse, reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import (
-    TemplateView,
-    ListView,
     CreateView,
-    UpdateView,
     DeleteView,
+    ListView,
+    TemplateView,
+    UpdateView,
 )
-from django.db.models import Q
 
 from main.filters import ModelFilterForm
 from main.input_rules import apply_input_rule
 
+
+class ModelPermissionMixin(PermissionRequiredMixin):
+    perm_action = (
+        None
+    )
+
+    def get_permission_required(self):
+        if self.permission_required:
+            return super().get_permission_required()
+
+        opts = self.model._meta
+        return (f"{opts.app_label}.{self.perm_action}_{opts.model_name}",)
 
 class IndexView(TemplateView):
     """
@@ -103,7 +115,7 @@ class ReturnUrlMixin:
         return url if is_safe else self.get_list_url()
 
 
-class BaseModelListView(ListView):
+class BaseModelListView(ModelPermissionMixin, ListView):
     """
     Вьюха - Общий шаблон для странички list.
     Поддерживает сортировку, фильтрацию, пагинацию
@@ -112,9 +124,10 @@ class BaseModelListView(ListView):
 
     template_name = "main/common/list.html"
     context_object_name = "rows"
-    paginate_by = 25
+    paginate_by = 20
     fields = None
     return_url_param = ReturnUrlMixin.return_url_param
+    perm_action = "view"
 
     def get_fields(self):
         if self.fields == "__all__":
@@ -221,6 +234,11 @@ class BaseModelListView(ListView):
                 continue
 
             related_model = relation.related_model
+            opts = related_model._meta
+
+            if not self.request.user.has_perm(f"{opts.app_label}.add_{opts.model_name}"):
+                continue
+            
             try:
                 create_url = reverse(f"main:{related_model._meta.model_name}_create")
             except NoReverseMatch:
@@ -237,6 +255,13 @@ class BaseModelListView(ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        opts = self.model._meta
+        user = self.request.user
+
+        context["can_create"] = user.has_perm(f"{opts.app_label}.add_{opts.model_name}")
+        context["can_update"] = user.has_perm(f"{opts.app_label}.change_{opts.model_name}")
+        context["can_delete"] = user.has_perm(f"{opts.app_label}.delete_{opts.model_name}")
+        
         model = self.model
         model_name = model._meta.model_name
         fields = self.get_fields()
@@ -322,12 +347,14 @@ class BaseFormMixin(ReturnUrlMixin):
         return context
 
 
-class BaseModelCreateView(BaseFormMixin, CreateView):
+class BaseModelCreateView(ModelPermissionMixin, BaseFormMixin, CreateView):
     """
     Вьюха - Общий шаблон для странички form при создании.
     Связные объекты (ForeignKey) можно подставить через query,
     например ?client=5 - так работает "создать на основании".
     """
+
+    perm_action = "add"
 
     def get_initial(self):
         initial = super().get_initial()
@@ -342,10 +369,12 @@ class BaseModelCreateView(BaseFormMixin, CreateView):
         return context
 
 
-class BaseModelUpdateView(BaseFormMixin, UpdateView):
+class BaseModelUpdateView(ModelPermissionMixin, BaseFormMixin, UpdateView):
     """
     Вьюха - Общий шаблон для странички form при редактировании.
     """
+
+    perm_action = "change"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -353,11 +382,12 @@ class BaseModelUpdateView(BaseFormMixin, UpdateView):
         return context
 
 
-class BaseModelDeleteView(ReturnUrlMixin, DeleteView):
+class BaseModelDeleteView(ModelPermissionMixin, ReturnUrlMixin, DeleteView):
     """
     Вьюха - Общий шаблон для удаления.
     """
 
+    perm_action = "delete"
     http_method_names = ["post"]
 
     def get_success_url(self):

@@ -12,15 +12,21 @@
 
     {# Кнопки действий #}
     <div class="flex flex-wrap gap-2">
+        {% if can_create %}
         <a href="{{ create_url }}" class="inline-block px-4 py-2 bg-blue-600 text-white hover:bg-blue-700">
             Создать
         </a>
+        {% endif %}
+        {% if can_update %}
         <button id="editBtn" disabled="disabled" class="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
             Изменить
         </button>
+        {% endif %}
+        {% if can_delete %}
         <button id="deleteBtn" disabled="disabled" class="px-4 py-2 bg-red-600 text-white hover:bg-red-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
             Удалить
         </button>
+        {% endif %}
 
         {% if based_on_options %}
             <div class="relative">
@@ -175,8 +181,12 @@
     const basedOnMenu = document.getElementById('basedOnMenu');
     const tbody = document.querySelector('tbody');
 
-    editBtn.disabled = true;
-    deleteBtn.disabled = true;
+    if (editBtn) {
+        editBtn.disabled = true;
+    }
+    if (deleteBtn) {
+        deleteBtn.disabled = true;
+    }
     if (basedOnBtn) {
         basedOnBtn.disabled = true;
     }
@@ -202,46 +212,52 @@
         row.classList.add('bg-blue-200');
         selectedRow = row;
 
-        editBtn.disabled = false;
-        deleteBtn.disabled = false;
+        if (editBtn) {
+            editBtn.disabled = false;
+        }
+        if (deleteBtn) {
+            deleteBtn.disabled = false;
+        }
         if (basedOnBtn) {
             basedOnBtn.disabled = false;
         }
     }
 
-    editBtn.addEventListener('click', function() {
-        if (selectedRow) {
-            const editUrl = selectedRow.getAttribute('data-edit-url');
-            if (editUrl) {
-                window.location.href = editUrl;
-            }
-        }
-    });
-
-    deleteBtn.addEventListener('click', function() {
-        if (selectedRow) {
-            const deleteUrl = selectedRow.getAttribute('data-delete-url');
-            if (deleteUrl) {
-                if (confirm('Удалить запись?')) {
-                    const form = document.createElement('form');
-                    form.method = 'POST';
-                    form.action = deleteUrl;
-
-                    const csrfInput = document.createElement('input');
-                    csrfInput.type = 'hidden';
-                    csrfInput.name = 'csrfmiddlewaretoken';
-                    csrfInput.value = document.getElementById('csrfToken').value;
-                    form.appendChild(csrfInput);
-
-                    document.body.appendChild(form);
-                    form.submit();
+    if (editBtn) {
+        editBtn.addEventListener('click', function() {
+            if (selectedRow) {
+                const editUrl = selectedRow.getAttribute('data-edit-url');
+                if (editUrl) {
+                    window.location.href = editUrl;
                 }
             }
-        }
-    });
+        });
+    }
 
-    // Создать на основании: открыть форму связной модели
-    // с подставленным выбранным объектом и адресом возврата.
+    if (deleteBtn) {
+        deleteBtn.addEventListener('click', function() {
+            if (selectedRow) {
+                const deleteUrl = selectedRow.getAttribute('data-delete-url');
+                if (deleteUrl) {
+                    if (confirm('Удалить запись?')) {
+                        const form = document.createElement('form');
+                        form.method = 'POST';
+                        form.action = deleteUrl;
+
+                        const csrfInput = document.createElement('input');
+                        csrfInput.type = 'hidden';
+                        csrfInput.name = 'csrfmiddlewaretoken';
+                        csrfInput.value = document.getElementById('csrfToken').value;
+                        form.appendChild(csrfInput);
+
+                        document.body.appendChild(form);
+                        form.submit();
+                    }
+                }
+            }
+        });
+    }
+
     if (basedOnBtn) {
         basedOnBtn.addEventListener('click', function(e) {
             e.stopPropagation();
