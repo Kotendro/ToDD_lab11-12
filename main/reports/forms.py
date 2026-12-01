@@ -1,5 +1,7 @@
 from django import forms
 
+from main.models import Location
+
 
 class PeriodReportForm(forms.Form):
     """
@@ -53,3 +55,14 @@ class IncomeReportForm(PeriodReportForm):
 
 class LocationVisitReportForm(PeriodReportForm):
     """Параметры отчёта о посещаемости локаций."""
+
+
+class DashboardForm(PeriodReportForm):
+    """Параметры дашборда: период и, при необходимости, одна локация."""
+
+    location = forms.ModelChoiceField(
+        label="Локация",
+        required=False,
+        queryset=Location.objects.order_by("location_name"),
+        empty_label="Все локации",
+    )

@@ -34,6 +34,8 @@
             {% endif %}
         </div>
 
+        {% block extra_fields %}{% endblock %}
+
         <button type="submit" class="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700">
             Создать
         </button>
@@ -58,11 +60,13 @@
     </div>
 
     {% if report.has_data %}
+        {% block report_body %}
         <div class="overflow-x-auto">
             <table class="min-w-full bg-white border border-gray-100">
                 {% block report_table %}{% endblock %}
             </table>
         </div>
+        {% endblock %}
     {% else %}
         {% block empty_message %}
             <p class="text-gray-700 italic">Данных за выбранный период нет.</p>

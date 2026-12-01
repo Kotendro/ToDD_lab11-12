@@ -8,11 +8,15 @@
     <title>{% block title %}Йоу{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/output.css'%}">
     <script src="{% static 'js/input-rules.js' %}" defer></script>
+    {% block scripts %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
     <header class="bg-gray-800 py-4">
         <nav class="container flex gap-4 px-4">
             <a href="{% url 'main:index' %}" class="text-white hover:text-gray-300">Главная</a>
+            {% if perms.main.view_balanceoperation and perms.main.view_passlog and perms.main.view_drinkpurchase %}
+                <a href="{% url 'main:dashboard' %}" class="text-white hover:text-gray-300">Дашборд</a>
+            {% endif %}
             <form method="post" action="{% url 'account:logout' %}" class="inline">
                 {% csrf_token %}
                 <button type="submit" class="text-sm text-gray-200 hover:text-gray-300 bg-transparent border-0 p-0 cursor-pointer">
@@ -22,7 +26,7 @@
         </nav>
     </header>
 
-    <main class="container mx-auto px-4 py-6">
+    <main class="{% block main_class %}container mx-auto px-4 py-6{% endblock %}">
         {% for message in messages %}
             <div class="{% if message.tags == 'error' %}bg-red-100 border border-red-400 text-red-700{% else %}bg-gray-100 border border-gray-300 text-gray-700{% endif %} px-4 py-3 mb-4">
                 {{ message }}

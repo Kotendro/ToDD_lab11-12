@@ -4,6 +4,9 @@ from . import models
 from .views import models as model_views
 from .views.index import IndexView
 from .views.reports import (
+    DashboardReportPdfView,
+    DashboardReportView,
+    DashboardView,
     IncomeReportPdfView,
     IncomeReportView,
     LocationVisitReportPdfView,
@@ -33,6 +36,17 @@ def crud_paths(prefix, model, list_view, create_view, update_view, delete_view):
 
 urlpatterns = [
     path("", IndexView.as_view(), name="index"),
+    path("dashboard/", DashboardView.as_view(), name="dashboard"),
+    path(
+        "reports/dashboard/",
+        DashboardReportView.as_view(),
+        name="dashboard_report",
+    ),
+    path(
+        "reports/dashboard/pdf/",
+        DashboardReportPdfView.as_view(),
+        name="dashboard_report_pdf",
+    ),
     path(
         "reports/income/",
         IncomeReportView.as_view(),

@@ -6,6 +6,7 @@ from django import forms
 from django.db import models
 
 from main.common.input_rules import apply_input_rule
+from main.common.ownership import filter_owned, is_owner_model
 
 
 class ModelFilterForm(forms.Form):
@@ -26,12 +27,16 @@ class ModelFilterForm(forms.Form):
     Ограничения ввода (только цифры, только буквы и т.д.) берутся
     из main/common/input_rules.py - те же, что и у форм создания/редактирования.
 
+    Если передан owner_client, в select связных объектов попадают
+    только записи этого клиента (для доступа "только к своим данным").
+
     Для шаблона собирается self.groups: список
     {"label": подпись поля модели, "fields": [BoundField, ...]}.
     """
 
-    def __init__(self, *args, model_fields, **kwargs):
+    def __init__(self, *args, model_fields, owner_client=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.owner_client = owner_client
         self.groups = []
 
         for model_field in model_fields:
@@ -66,10 +71,15 @@ class ModelFilterForm(forms.Form):
             return [name]
 
         if isinstance(model_field, models.ForeignKey):
+            related_model = model_field.related_model
+            queryset = related_model.objects.all()
+            if self.owner_client is not None and is_owner_model(related_model):
+                queryset = filter_owned(queryset, self.owner_client)
+
             self.fields[name] = forms.ModelChoiceField(
                 label=label,
                 required=False,
-                queryset=model_field.related_model.objects.all(),
+                queryset=queryset,
                 empty_label="Все",
             )
             return [name]

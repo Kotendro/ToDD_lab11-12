@@ -26,6 +26,12 @@ class BaseReportView(ModelPermissionMixin, TemplateView):
     def get_form(self):
         return self.form_class(self.request.GET or None)
 
+    def build_report(self, cleaned_data):
+        return self.report_builder(
+            cleaned_data["period_start"],
+            cleaned_data["period_end"],
+        )
+
     def get_pdf_params(self, report):
         params = {}
         if report.period_start:
@@ -52,10 +58,7 @@ class BaseReportView(ModelPermissionMixin, TemplateView):
         context["pdf_url"] = None
 
         if context["report_requested"] and form.is_valid():
-            report = self.report_builder(
-                form.cleaned_data["period_start"],
-                form.cleaned_data["period_end"],
-            )
+            report = self.build_report(form.cleaned_data)
             context["report"] = report
             context["pdf_url"] = self.get_pdf_url(report)
 
@@ -73,15 +76,18 @@ class BaseReportPdfView(ModelPermissionMixin, View):
     filename_prefix = "report"
     invalid_period_message = "Некорректный период отчёта."
 
+    def build_report(self, cleaned_data):
+        return self.report_builder(
+            cleaned_data["period_start"],
+            cleaned_data["period_end"],
+        )
+
     def get(self, request):
         form = self.form_class(request.GET)
         if not form.is_valid():
             return HttpResponseBadRequest(self.invalid_period_message)
 
-        report = self.report_builder(
-            form.cleaned_data["period_start"],
-            form.cleaned_data["period_end"],
-        )
+        report = self.build_report(form.cleaned_data)
         pdf = self.pdf_builder(report)
 
         response = HttpResponse(pdf, content_type="application/pdf")

@@ -5,8 +5,11 @@ from pathlib import Path
 
 from django.conf import settings
 from django.utils import timezone
+from reportlab.graphics.charts.barcharts import HorizontalBarChart, VerticalBarChart
+from reportlab.graphics.charts.legends import Legend
+from reportlab.graphics.shapes import Drawing, String
 from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
+from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
@@ -19,6 +22,7 @@ from reportlab.platypus import (
     TableStyle,
 )
 
+from .charts import AMBER, BLUE, format_short
 from .common import PeriodReport, format_date, format_money
 
 _FONTS_REGISTERED = False
@@ -213,3 +217,248 @@ def build_location_visit_report_pdf(report) -> bytes:
         col_widths=[70, 50, 55],
         empty_message="Проходов за выбранный период нет.",
     )
+
+
+def _chart_drawing(width_mm: float, height_mm: float, title: str) -> Drawing:
+    """Пустой рисунок графика с заголовком в левом верхнем углу."""
+    drawing = Drawing(width_mm * mm, height_mm * mm)
+    drawing.add(
+        String(
+            0,
+            height_mm * mm - 10,
+            title,
+            fontName="NotoSans-Bold",
+            fontSize=9,
+            fillColor=colors.HexColor("#374151"),
+        )
+    )
+    return drawing
+
+
+def _style_axis_labels(chart) -> None:
+    for axis in (chart.categoryAxis, chart.valueAxis):
+        axis.labels.fontName = "NotoSans"
+        axis.labels.fontSize = 6.5
+        axis.labels.fillColor = colors.HexColor("#4b5563")
+        axis.strokeColor = colors.HexColor("#9ca3af")
+    chart.valueAxis.valueMin = 0
+    chart.valueAxis.labelTextFormat = format_short
+    chart.valueAxis.gridStrokeColor = colors.HexColor("#e5e7eb")
+    chart.valueAxis.visibleGrid = True
+    chart.categoryAxis.visibleTicks = False
+
+
+def _column_drawing(
+    width_mm, height_mm, title, labels, series, max_labels=15, legend=False
+) -> Drawing:
+    """
+    Вертикальные столбцы (несколько серий - стопкой).
+    series - список (название, цвет, значения); подписи оси X прореживаются.
+    """
+    drawing = _chart_drawing(width_mm, height_mm, title)
+    chart = VerticalBarChart()
+    chart.x = 30
+    chart.y = 14
+    chart.width = width_mm * mm - chart.x - 6
+    chart.height = height_mm * mm - chart.y - (28 if legend else 18)
+    chart.data = [[float(value) for value in values] for _, _, values in series]
+    chart.categoryAxis.style = "stacked"
+    chart.barSpacing = 0.5
+    chart.groupSpacing = 2 if len(labels) > 40 else 4
+
+    step = max(1, -(-len(labels) // max_labels))
+    chart.categoryAxis.categoryNames = [
+        label if index % step == 0 else "" for index, label in enumerate(labels)
+    ]
+    for index, (_, color, _) in enumerate(series):
+        chart.bars[index].fillColor = colors.HexColor(color)
+        chart.bars[index].strokeColor = None
+    _style_axis_labels(chart)
+    drawing.add(chart)
+
+    if legend:
+        legend_widget = Legend()
+        legend_widget.x = width_mm * mm - 150
+        legend_widget.y = height_mm * mm - 4
+        legend_widget.alignment = "right"
+        legend_widget.columnMaximum = 1
+        legend_widget.deltax = 70
+        legend_widget.fontName = "NotoSans"
+        legend_widget.fontSize = 7
+        legend_widget.boxAnchor = "nw"
+        legend_widget.strokeColor = None
+        legend_widget.colorNamePairs = [
+            (colors.HexColor(color), name) for name, color, _ in series
+        ]
+        drawing.add(legend_widget)
+
+    return drawing
+
+
+def _bar_drawing(width_mm, height_mm, title, labels, values, color, value_format) -> Drawing:
+    """Горизонтальные полосы, первая категория - сверху."""
+    drawing = _chart_drawing(width_mm, height_mm, title)
+    chart = HorizontalBarChart()
+    available_height = height_mm * mm - 12 - 18
+    chart.x = 70
+    chart.width = width_mm * mm - chart.x - 30
+    chart.height = min(available_height, max(len(labels), 1) * 26)
+    chart.y = 12 + available_height - chart.height
+    chart.data = [[float(value) for value in reversed(values)]]
+    chart.categoryAxis.categoryNames = [
+        label if len(label) <= 16 else f"{label[:15]}…" for label in reversed(labels)
+    ]
+    chart.bars[0].fillColor = colors.HexColor(color)
+    chart.bars[0].strokeColor = None
+    chart.barLabelFormat = value_format
+    chart.barLabels.fontName = "NotoSans"
+    chart.barLabels.fontSize = 6.5
+    chart.barLabels.boxAnchor = "w"
+    chart.barLabels.dx = 3
+    _style_axis_labels(chart)
+    drawing.add(chart)
+    return drawing
+
+
+def build_dashboard_pdf(report) -> bytes:
+    """
+    Сформировать PDF дашборда на одной альбомной странице A4:
+    шапка с периодом, строка показателей, график выручки во всю ширину
+    и три графика под ним. Размеры подобраны так, чтобы всё
+    гарантированно помещалось на один лист.
+    """
+    _register_fonts()
+    title_style, normal_style, empty_style = _build_styles()
+
+    buffer = BytesIO()
+    document = SimpleDocTemplate(
+        buffer,
+        pagesize=landscape(A4),
+        leftMargin=12 * mm,
+        rightMargin=12 * mm,
+        topMargin=10 * mm,
+        bottomMargin=10 * mm,
+        title="Дашборд",
+        author="ToDD",
+    )
+
+    elements = [
+        Paragraph("Дашборд", title_style),
+        Paragraph(
+            f"Период: {report.period_label} · Локация: {report.location_label} · "
+            f"Сформирован: {format_date(timezone.localdate())}",
+            normal_style,
+        ),
+        Spacer(1, 3 * mm),
+    ]
+
+    if not report.has_data:
+        elements.append(Paragraph("Данных за выбранный период нет.", empty_style))
+        document.build(elements)
+        return buffer.getvalue()
+
+    kpi_style = ParagraphStyle(
+        "Kpi",
+        fontName="NotoSans",
+        fontSize=7.5,
+        leading=9,
+        textColor=colors.HexColor("#6b7280"),
+    )
+    kpi_value_style = ParagraphStyle(
+        "KpiValue",
+        fontName="NotoSans-Bold",
+        fontSize=12,
+        leading=15,
+        textColor=colors.HexColor("#1f2937"),
+    )
+    kpis = [
+        ("Выручка, ₽", format_money(report.revenue_total)),
+        ("Пополнения, ₽", format_money(report.topups)),
+        ("Успешные проходы", str(report.passes_success)),
+        ("Доля отказов", f"{report.denied_share:.1f}%".replace(".", ",")),
+        ("Активные ски-пассы", str(report.active_ski_passes)),
+    ]
+    page_width = 273
+    kpi_table = Table(
+        [
+            [
+                [Paragraph(label, kpi_style), Paragraph(value, kpi_value_style)]
+                for label, value in kpis
+            ]
+        ],
+        colWidths=[page_width / len(kpis) * mm] * len(kpis),
+    )
+    kpi_table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f3f4f6")),
+                ("LINEAFTER", (0, 0), (-2, -1), 2, colors.white),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ]
+        )
+    )
+    elements += [kpi_table, Spacer(1, 3 * mm)]
+
+    period_word = "по месяцам" if report.is_monthly else "по дням"
+    elements.append(
+        _column_drawing(
+            page_width,
+            68,
+            f"Выручка {period_word}, ₽",
+            [point.label for point in report.revenue],
+            [
+                ("Проходы", BLUE, [point.passes for point in report.revenue]),
+                ("Напитки", AMBER, [point.drinks for point in report.revenue]),
+            ],
+            max_labels=20,
+            legend=True,
+        )
+    )
+    elements.append(Spacer(1, 3 * mm))
+
+    small_width = page_width / 3
+    small_charts = [
+        _column_drawing(
+            small_width - 3,
+            76,
+            "Успешные проходы по часам",
+            [f"{hour:02d}" for hour in range(24)],
+            [("Проходы", BLUE, report.hourly)],
+            max_labels=12,
+        ),
+        _bar_drawing(
+            small_width - 3,
+            76,
+            "Посещаемость локаций (успешные проходы)",
+            [row.location_name for row in report.locations],
+            [row.success for row in report.locations],
+            BLUE,
+            "%d",
+        ),
+        _bar_drawing(
+            small_width - 3,
+            76,
+            "Выручка по напиткам, ₽",
+            [row.drink_name for row in report.drinks],
+            [row.revenue for row in report.drinks],
+            AMBER,
+            format_short,
+        ),
+    ]
+    charts_table = Table([small_charts], colWidths=[small_width * mm] * 3)
+    charts_table.setStyle(
+        TableStyle(
+            [
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ]
+        )
+    )
+    elements.append(charts_table)
+
+    document.build(elements)
+    return buffer.getvalue()

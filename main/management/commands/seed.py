@@ -245,6 +245,12 @@ class Command(BaseCommand):
             status = "создан" if created else "обновлён"
             self.stdout.write(f"  {username} ({status})")
 
+            if username == "user" and not Client.objects.filter(user=user).exists():
+                client = clients[0]
+                client.user = user
+                client.save(update_fields=["user"])
+                self.stdout.write(f"    привязан к клиенту {client} ({client.phone_number})")
+
 
         self.stdout.write(
             self.style.SUCCESS(

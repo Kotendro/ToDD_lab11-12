@@ -12,6 +12,7 @@ __all__ = [
 
 
 from decimal import Decimal
+from django.conf import settings
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
@@ -108,6 +109,15 @@ class Client(models.Model):
     middle_name = models.CharField("Отчество", max_length=60, null=True, blank=True)
     phone_number = models.CharField("Номер телефона", max_length=25, unique=True)
     registration_date = models.DateField("Дата регистрации", default=timezone.localdate)
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="client",
+        verbose_name="Пользователь",
+    )
 
     class Meta:
         verbose_name = "Клиент"

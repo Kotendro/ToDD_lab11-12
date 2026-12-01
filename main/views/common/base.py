@@ -21,6 +21,7 @@ from django.views.generic import (
 
 from main.common.filters import ModelFilterForm
 from main.common.input_rules import apply_input_rule
+from main.common.ownership import filter_owned, get_user_client, has_owner_access
 
 from .mixins import ModelPermissionMixin, ReturnUrlMixin
 
@@ -52,12 +53,19 @@ class BaseModelListView(ModelPermissionMixin, ListView):
     def get_filterable_fields(self):
         return self.get_fields()
 
+    def get_owner_client(self):
+        """Клиент, которым ограничен список, если у пользователя доступ только к своим данным."""
+        if has_owner_access(self.request.user, self.model):
+            return get_user_client(self.request.user)
+        return None
+
     def get_filter_form(self):
         """Форма фильтров по текущим GET-параметрам (создаётся один раз)."""
         if not hasattr(self, "_filter_form"):
             self._filter_form = ModelFilterForm(
                 self.request.GET,
                 model_fields=self.get_filterable_fields(),
+                owner_client=self.get_owner_client(),
             )
         return self._filter_form
 
@@ -82,6 +90,9 @@ class BaseModelListView(ModelPermissionMixin, ListView):
 
     def get_queryset(self):
         queryset = super().get_queryset()
+        owner_client = self.get_owner_client()
+        if owner_client is not None:
+            queryset = filter_owned(queryset, owner_client)
         queryset = self.apply_filters(queryset)
         return self.apply_sorting(queryset)
 

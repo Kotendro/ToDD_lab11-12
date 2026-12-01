@@ -1,9 +1,27 @@
-{% extends "main/base.html" %} 
+{% extends "main/base.html" %}
+{% load report_tags %}
 
-{% block title %}Главная{% endblock %} 
+{% block title %}Главная{% endblock %}
 
 {% block content %}
 <h1 class="text-3xl font-bold mb-6 text-gray-800">Главная</h1>
+
+{% if client_summary %}
+    <div class="mb-8 flex flex-wrap gap-4">
+        <div class="bg-gray-100 px-4 py-3">
+            <p class="text-sm text-gray-500">Клиент</p>
+            <p class="text-lg font-semibold text-gray-800">{{ client_summary.client }}</p>
+        </div>
+        <div class="bg-gray-100 px-4 py-3">
+            <p class="text-sm text-gray-500">Ски-пассов</p>
+            <p class="text-lg font-semibold text-gray-800">{{ client_summary.ski_passes_count }}</p>
+        </div>
+        <div class="bg-gray-100 px-4 py-3">
+            <p class="text-sm text-gray-500">Общий баланс, ₽</p>
+            <p class="text-lg font-semibold text-gray-800">{{ client_summary.balance|money }}</p>
+        </div>
+    </div>
+{% endif %}
 
 {% if sections %}
     <div class="flex flex-wrap gap-12">

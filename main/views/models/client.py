@@ -9,7 +9,13 @@ from main.views.common import (
 
 class ClientListView(BaseModelListView):
     model = Client
-    fields = "__all__"
+    fields = [
+        "last_name",
+        "first_name",
+        "middle_name",
+        "phone_number",
+        "registration_date",
+    ]
 
 
 class ClientCreateView(BaseModelCreateView):
