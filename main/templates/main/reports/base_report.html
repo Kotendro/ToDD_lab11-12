@@ -1,0 +1,76 @@
+{% extends "main/base.html" %}
+{% load widget_tweaks %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<h1 class="text-3xl font-bold mb-6 text-gray-800">{{ title }}</h1>
+
+<form method="get" class="mb-6">
+    <input type="hidden" name="submitted" value="1">
+
+    <div class="flex flex-wrap items-end gap-4">
+        <div>
+            <label for="{{ form.period_start.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                {{ form.period_start.label }}
+            </label>
+            {% if form.period_start.errors %}
+                {% render_field form.period_start class="block px-3 py-2 border border-red-400" %}
+                <p class="mt-1 text-sm text-red-700">{{ form.period_start.errors|join:" " }}</p>
+            {% else %}
+                {% render_field form.period_start class="block px-3 py-2 border border-gray-300" %}
+            {% endif %}
+        </div>
+
+        <div>
+            <label for="{{ form.period_end.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                {{ form.period_end.label }}
+            </label>
+            {% if form.period_end.errors %}
+                {% render_field form.period_end class="block px-3 py-2 border border-red-400" %}
+                <p class="mt-1 text-sm text-red-700">{{ form.period_end.errors|join:" " }}</p>
+            {% else %}
+                {% render_field form.period_end class="block px-3 py-2 border border-gray-300" %}
+            {% endif %}
+        </div>
+
+        {% block extra_fields %}{% endblock %}
+
+        <button type="submit" class="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700">
+            Создать
+        </button>
+
+        {% if report %}
+            <a href="{{ pdf_url }}" class="px-4 py-2 bg-green-600 text-white hover:bg-green-700">
+                Сохранить в PDF
+            </a>
+        {% endif %}
+    </div>
+
+    {% if form.non_field_errors %}
+        <div class="mt-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3">
+            {{ form.non_field_errors|join:" " }}
+        </div>
+    {% endif %}
+</form>
+
+{% if report %}
+    <div class="mb-4 text-gray-700">
+        <p><span class="font-semibold">Период:</span> {{ report.period_label }}</p>
+    </div>
+
+    {% if report.has_data %}
+        {% block report_body %}
+        <div class="overflow-x-auto">
+            <table class="min-w-full bg-white border border-gray-100">
+                {% block report_table %}{% endblock %}
+            </table>
+        </div>
+        {% endblock %}
+    {% else %}
+        {% block empty_message %}
+            <p class="text-gray-700 italic">Данных за выбранный период нет.</p>
+        {% endblock %}
+    {% endif %}
+{% endif %}
+{% endblock %}

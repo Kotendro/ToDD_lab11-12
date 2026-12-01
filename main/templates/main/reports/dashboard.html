@@ -1,0 +1,64 @@
+{% extends "main/base.html" %}
+{% load static widget_tweaks %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/chart-tooltip.js' %}" defer></script>{% endblock %}
+
+{% block body_class %}h-screen flex flex-col overflow-hidden{% endblock %}
+{% block main_class %}container mx-auto px-4 py-4 flex-1 min-h-0 flex flex-col gap-3{% endblock %}
+
+{% block content %}
+<form method="get" class="flex flex-wrap items-end gap-3">
+    <h1 class="text-3xl font-bold text-gray-800 mr-4">{{ title }}</h1>
+
+    <div>
+        <label for="{{ form.period_start.id_for_label }}" class="block text-sm text-gray-700 mb-1">{{ form.period_start.label }}</label>
+        {% render_field form.period_start class="block h-7.5 px-2 py-1 border border-gray-300 text-sm" %}
+    </div>
+    <div>
+        <label for="{{ form.period_end.id_for_label }}" class="block text-sm text-gray-700 mb-1">{{ form.period_end.label }}</label>
+        {% render_field form.period_end class="block h-7.5 px-2 py-1 border border-gray-300 text-sm" %}
+    </div>
+    <div>
+        <label for="{{ form.location.id_for_label }}" class="block text-sm text-gray-700 mb-1">{{ form.location.label }}</label>
+        {% render_field form.location class="block h-7.5 px-2 py-1 border border-gray-300 bg-white text-sm" %}
+    </div>
+
+    <div class="flex items-center gap-2">
+        <button type="submit" class="px-4 py-1 bg-blue-600 text-white hover:bg-blue-700 text-sm h-[30px]">
+            Показать
+        </button>
+    
+        <div class="flex gap-2">
+            {% for preset in presets %}
+                <a href="{{ preset.url }}" class="px-2 py-1 bg-gray-200 text-gray-700 hover:bg-gray-300 text-sm">{{ preset.days }} дн.</a>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% if pdf_url %}
+        <a href="{{ pdf_url }}" class="ml-auto px-4 py-1 bg-green-600 text-white hover:bg-green-700 text-sm">
+            Сохранить в PDF
+        </a>
+    {% endif %}
+</form>
+
+{% if form.errors %}
+    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-2 text-sm">
+        {% for errors in form.errors.values %}{{ errors|join:" " }} {% endfor %}
+    </div>
+{% endif %}
+
+{% if report %}
+    <p class="text-sm text-gray-500">
+        Период: {{ report.period_label }} · Локация: {{ report.location_label }}
+    </p>
+
+    {% if report.has_data %}
+        {% include "main/reports/_dashboard_body.html" with grid_class="flex-1 min-h-0" %}
+    {% else %}
+        <p class="text-gray-700 italic">Данных за выбранный период нет.</p>
+    {% endif %}
+{% endif %}
+{% endblock %}

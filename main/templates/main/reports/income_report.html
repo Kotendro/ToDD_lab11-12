@@ -1,0 +1,35 @@
+{% extends "main/reports/base_report.html" %}
+{% load report_tags %}
+
+{% block report_table %}
+<thead class="bg-gray-100">
+    <tr>
+        <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Период</th>
+        <th class="py-3 px-4 text-right text-sm font-semibold text-gray-700 whitespace-nowrap">Пополнения, ₽</th>
+        <th class="py-3 px-4 text-right text-sm font-semibold text-gray-700 whitespace-nowrap">Возвраты, ₽</th>
+        <th class="py-3 px-4 text-right text-sm font-semibold text-gray-700 whitespace-nowrap">Итого, ₽</th>
+    </tr>
+</thead>
+<tbody class="divide-y divide-gray-100">
+    {% for row in report.rows %}
+        <tr>
+            <td class="py-3 px-4 text-gray-700">{{ row.month_label }}</td>
+            <td class="py-3 px-4 text-gray-700 text-right whitespace-nowrap">{{ row.topups|money }}</td>
+            <td class="py-3 px-4 text-gray-700 text-right whitespace-nowrap">{{ row.refunds|money }}</td>
+            <td class="py-3 px-4 text-gray-700 text-right whitespace-nowrap">{{ row.total|money }}</td>
+        </tr>
+    {% endfor %}
+</tbody>
+<tfoot class="bg-gray-50 font-semibold">
+    <tr>
+        <td class="py-3 px-4 text-gray-800">Всего</td>
+        <td class="py-3 px-4 text-gray-800 text-right whitespace-nowrap">{{ report.total_topups|money }}</td>
+        <td class="py-3 px-4 text-gray-800 text-right whitespace-nowrap">{{ report.total_refunds|money }}</td>
+        <td class="py-3 px-4 text-gray-800 text-right whitespace-nowrap">{{ report.total|money }}</td>
+    </tr>
+</tfoot>
+{% endblock %}
+
+{% block empty_message %}
+    <p class="text-gray-700 italic">Операций за выбранный период нет.</p>
+{% endblock %}
