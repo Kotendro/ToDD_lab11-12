@@ -13,15 +13,6 @@ from main.common.ownership import has_owner_access
 class ModelPermissionMixin(PermissionRequiredMixin):
     """
     Миксин - доступ к вьюхе по правам пользователя.
-
-    Если у вьюхи указан permission_required (например, у вьюхи отчёта,
-    которой не нужна модель), используется он.
-    Иначе право строится по модели вьюхи и perm_action:
-    view / add / change / delete.
-
-    Обычный пользователь без права view получает доступ к просмотру,
-    если модель принадлежит клиенту (main/common/ownership.py) -
-    данные потом ограничиваются его записями.
     """
 
     perm_action = None
@@ -58,10 +49,6 @@ class ReturnUrlMixin:
         return reverse(f"main:{self.model._meta.model_name}_list")
 
     def get_return_url(self):
-        """
-        Адрес из next, если он безопасный (только наш хост),
-        иначе - list модели без query.
-        """
         url = self.request.POST.get(self.return_url_param) or self.request.GET.get(
             self.return_url_param
         )

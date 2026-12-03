@@ -2,12 +2,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 
 from django.db.models import Q, Sum
 from django.db.models.functions import TruncMonth
 from django.utils import timezone
 
-from main.models import BalanceOperation
+from main.models import BalanceOperation, DrinkPurchase, PassLog
 
 from .common import (
     ZERO,
@@ -34,11 +35,31 @@ def _month_from_value(value: datetime | date) -> date:
     return value.replace(day=1)
 
 
+def _sum_by_month(queryset, datetime_field: str, **sums) -> dict[date, dict[str, Decimal]]:
+    """
+    Суммы по календарным месяцам одним запросом GROUP BY.
+    sums - именованные агрегаты, например topups=Sum("amount", filter=...).
+    Результат: {первое число месяца: {имя агрегата: сумма}}.
+    """
+    values = (
+        queryset.annotate(month=TruncMonth(datetime_field))
+        .values("month")
+        .annotate(**sums)
+        .order_by("month")
+    )
+    return {
+        _month_from_value(item["month"]): {name: item[name] or ZERO for name in sums}
+        for item in values
+    }
+
+
 @dataclass(frozen=True)
 class IncomeReportRow:
     month: date
     topups: Decimal
     refunds: Decimal
+    passes: Decimal
+    drinks: Decimal
 
     @property
     def month_label(self) -> str:
@@ -46,7 +67,7 @@ class IncomeReportRow:
 
     @property
     def total(self) -> Decimal:
-        return self.topups - self.refunds
+        return self.passes + self.drinks
 
 
 @dataclass(frozen=True)
@@ -54,6 +75,8 @@ class IncomeReport(PeriodReport):
     rows: list[IncomeReportRow] = field(default_factory=list)
     total_topups: Decimal = ZERO
     total_refunds: Decimal = ZERO
+    total_passes: Decimal = ZERO
+    total_drinks: Decimal = ZERO
     total: Decimal = ZERO
 
     @property
@@ -66,69 +89,74 @@ def build_income_report(
     period_end: date | None = None,
 ) -> IncomeReport:
     """
-    Построить отчёт о доходах по операциям с балансом.
+    Построить отчёт о доходах по месяцам из трёх таблиц.
 
-    Строка отчёта - календарный месяц. Пополнения - сумма
-    положительных операций, возвраты - модуль суммы отрицательных.
-    Если период не задан, берутся все операции за всё время.
-    Если период задан, в таблицу попадают все месяцы периода,
-    включая месяцы без операций (с нулями).
+    Выручка - то, что клиенты реально потратили: списания за успешные
+    проходы (PassLog) и покупки в кафе (DrinkPurchase). Итог - их сумма.
+    Пополнения и возвраты (BalanceOperation) - это движение денег
+    на балансах карт, а не доход: деньги с баланса можно вернуть,
+    поэтому они показываются отдельно и в итог не входят.
+
+    Если период не задан, берутся месяцы от первой до последней записи
+    в любой из таблиц. Месяцы без данных выводятся с нулями.
     """
     if period_start and period_end and period_start > period_end:
         raise ValueError("Дата начала периода не может быть позже даты окончания.")
 
-    queryset = filter_by_period(
-        BalanceOperation.objects.all(),
+    balance = _sum_by_month(
+        filter_by_period(
+            BalanceOperation.objects.all(), "operation_datetime", period_start, period_end
+        ),
         "operation_datetime",
-        period_start,
-        period_end,
+        topups=Sum("amount", filter=Q(amount__gt=0)),
+        refunds=Sum("amount", filter=Q(amount__lt=0)),
+    )
+    passes = _sum_by_month(
+        filter_by_period(
+            PassLog.objects.filter(result=PassLog.Result.SUCCESS),
+            "pass_datetime",
+            period_start,
+            period_end,
+        ),
+        "pass_datetime",
+        revenue=Sum("charged_amount"),
+    )
+    drinks = _sum_by_month(
+        filter_by_period(
+            DrinkPurchase.objects.all(), "purchase_datetime", period_start, period_end
+        ),
+        "purchase_datetime",
+        revenue=Sum("charged_amount"),
     )
 
-    monthly_values = (
-        queryset.annotate(month=TruncMonth("operation_datetime"))
-        .values("month")
-        .annotate(
-            topups=Sum("amount", filter=Q(amount__gt=0)),
-            refunds=Sum("amount", filter=Q(amount__lt=0)),
-        )
-        .order_by("month")
-    )
+    months = set(balance) | set(passes) | set(drinks)
+    if not months:
+        return IncomeReport(period_start=period_start, period_end=period_end)
 
-    monthly: dict[date, tuple[Decimal, Decimal]] = {}
-    for item in monthly_values:
-        month = _month_from_value(item["month"])
-        topups = item["topups"] or ZERO
-        refunds = abs(item["refunds"] or ZERO)
-        monthly[month] = (topups, refunds)
-
-    if not monthly:
-        return IncomeReport(
-            period_start=period_start,
-            period_end=period_end,
-        )
-
-    first_month = (
-        period_start.replace(day=1) if period_start else min(monthly)
-    )
-    last_month = period_end.replace(day=1) if period_end else max(monthly)
+    first_month = period_start.replace(day=1) if period_start else min(months)
+    last_month = period_end.replace(day=1) if period_end else max(months)
 
     rows = [
         IncomeReportRow(
             month=month,
-            topups=monthly.get(month, (ZERO, ZERO))[0],
-            refunds=monthly.get(month, (ZERO, ZERO))[1],
+            topups=balance.get(month, {}).get("topups", ZERO),
+            refunds=abs(balance.get(month, {}).get("refunds", ZERO)),
+            passes=passes.get(month, {}).get("revenue", ZERO),
+            drinks=drinks.get(month, {}).get("revenue", ZERO),
         )
         for month in _iter_months(first_month, last_month)
     ]
 
-    total_topups = sum((row.topups for row in rows), ZERO)
-    total_refunds = sum((row.refunds for row in rows), ZERO)
+    total_passes = sum((row.passes for row in rows), ZERO)
+    total_drinks = sum((row.drinks for row in rows), ZERO)
 
     return IncomeReport(
         period_start=period_start,
         period_end=period_end,
         rows=rows,
-        total_topups=total_topups,
-        total_refunds=total_refunds,
-        total=total_topups - total_refunds,
+        total_topups=sum((row.topups for row in rows), ZERO),
+        total_refunds=sum((row.refunds for row in rows), ZERO),
+        total_passes=total_passes,
+        total_drinks=total_drinks,
+        total=total_passes + total_drinks,
     )

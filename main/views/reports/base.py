@@ -6,6 +6,7 @@ from django.views import View
 from django.views.generic import TemplateView
 
 from main.reports.pdf import build_pdf_filename
+from main.reports.threads import run_in_report_thread
 
 from main.views.common import ModelPermissionMixin
 
@@ -13,9 +14,6 @@ from main.views.common import ModelPermissionMixin
 class BaseReportView(ModelPermissionMixin, TemplateView):
     """
     Страница табличного отчёта за период.
-
-    Наследник задаёт права, шаблон, форму периода, функцию построения
-    отчёта, заголовок и имя маршрута PDF-версии.
     """
 
     report_title = None
@@ -58,7 +56,7 @@ class BaseReportView(ModelPermissionMixin, TemplateView):
         context["pdf_url"] = None
 
         if context["report_requested"] and form.is_valid():
-            report = self.build_report(form.cleaned_data)
+            report = run_in_report_thread(self.build_report, form.cleaned_data)
             context["report"] = report
             context["pdf_url"] = self.get_pdf_url(report)
 
@@ -66,8 +64,6 @@ class BaseReportView(ModelPermissionMixin, TemplateView):
 
 
 class BaseReportPdfView(ModelPermissionMixin, View):
-    """Скачивание PDF-версии табличного отчёта за период."""
-
     http_method_names = ["get"]
 
     form_class = None
@@ -82,13 +78,16 @@ class BaseReportPdfView(ModelPermissionMixin, View):
             cleaned_data["period_end"],
         )
 
+    def build_report_pdf(self, cleaned_data):
+        report = self.build_report(cleaned_data)
+        return report, self.pdf_builder(report)
+
     def get(self, request):
         form = self.form_class(request.GET)
         if not form.is_valid():
             return HttpResponseBadRequest(self.invalid_period_message)
 
-        report = self.build_report(form.cleaned_data)
-        pdf = self.pdf_builder(report)
+        report, pdf = run_in_report_thread(self.build_report_pdf, form.cleaned_data)
 
         response = HttpResponse(pdf, content_type="application/pdf")
         response["Content-Disposition"] = (

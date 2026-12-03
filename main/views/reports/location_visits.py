@@ -8,7 +8,6 @@ from .base import BaseReportPdfView, BaseReportView
 class LocationVisitReportView(BaseReportView):
     """
     Страница отчёта о посещаемости локаций.
-    Отчёт строится по журналу проходов, поэтому нужен доступ к нему.
     """
 
     permission_required = "main.view_passlog"

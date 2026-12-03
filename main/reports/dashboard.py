@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from django.db.models import Count, Max, Min, Q, Sum
-from django.db.models.functions import ExtractHour, TruncDate, TruncMonth
+from django.db.models.functions import ExtractHour, ExtractIsoWeekDay, TruncDate, TruncMonth
 from django.utils import timezone
 
 from main.models import BalanceOperation, DrinkPurchase, Location, PassLog
@@ -14,6 +14,16 @@ from .common import ZERO, PeriodReport, filter_by_period, format_date, format_mo
 
 DAILY_MAX_DAYS = 62
 TOP_DRINKS = 6
+WEEKDAYS = ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+WEEKDAY_NAMES = (
+    "Понедельник",
+    "Вторник",
+    "Среда",
+    "Четверг",
+    "Пятница",
+    "Суббота",
+    "Воскресенье",
+)
 
 
 @dataclass(frozen=True)
@@ -51,6 +61,27 @@ class DrinkSales:
 
 
 @dataclass(frozen=True)
+class WeekdayLoad:
+    """Загрузка в один день недели: всего проходов и сколько таких дней было в периоде."""
+
+    index: int
+    passes: int
+    days: int
+
+    @property
+    def label(self) -> str:
+        return WEEKDAYS[self.index]
+
+    @property
+    def name(self) -> str:
+        return WEEKDAY_NAMES[self.index]
+
+    @property
+    def average(self) -> float:
+        return self.passes / self.days if self.days else 0.0
+
+
+@dataclass(frozen=True)
 class DashboardReport(PeriodReport):
     location_id: int | None = None
     location_name: str | None = None
@@ -63,6 +94,7 @@ class DashboardReport(PeriodReport):
     active_ski_passes: int = 0
     revenue: list[RevenuePoint] = field(default_factory=list)
     hourly: list[int] = field(default_factory=list)
+    weekdays: list[WeekdayLoad] = field(default_factory=list)
     locations: list[LocationLoad] = field(default_factory=list)
     drinks: list[DrinkSales] = field(default_factory=list)
 
@@ -153,6 +185,37 @@ def _build_revenue(passes, drinks, period_start, period_end):
         for period in _iter_periods(first, last, monthly)
     ]
     return monthly, points
+
+
+def _build_weekdays(success, period_start, period_end):
+    """
+    Средняя загрузка по дням недели: успешные проходы за каждый день недели,
+    делённые на число таких дней в периоде (в периоде может быть, например,
+    5 понедельников и 4 вторника - сумма их бы не сравнила честно).
+    Без периода границы берутся из первого и последнего прохода.
+    """
+    first, last = period_start, period_end
+    if first is None or last is None:
+        bounds = success.aggregate(first=Min("pass_datetime"), last=Max("pass_datetime"))
+        if bounds["first"] is None:
+            return []
+        first = first or _to_date(bounds["first"])
+        last = last or _to_date(bounds["last"])
+
+    days = [0] * 7
+    for offset in range((last - first).days + 1):
+        days[(first + timedelta(days=offset)).weekday()] += 1
+
+    counts = dict(
+        success.annotate(weekday=ExtractIsoWeekDay("pass_datetime"))
+        .values("weekday")
+        .annotate(count=Count("pk"))
+        .values_list("weekday", "count")
+    )
+    return [
+        WeekdayLoad(index=index, passes=counts.get(index + 1, 0), days=days[index])
+        for index in range(7)
+    ]
 
 
 def build_dashboard_report(
@@ -260,6 +323,7 @@ def build_dashboard_report(
         active_ski_passes=active_ski_passes,
         revenue=revenue,
         hourly=[hourly_counts.get(hour, 0) for hour in range(24)],
+        weekdays=_build_weekdays(success, period_start, period_end),
         locations=locations,
         drinks=drink_rows,
     )

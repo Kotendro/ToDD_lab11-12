@@ -8,6 +8,7 @@ from main.reports.charts import build_dashboard_charts
 from main.reports.dashboard import build_dashboard_report
 from main.reports.forms import DashboardForm
 from main.reports.pdf import build_dashboard_pdf
+from main.reports.threads import run_in_report_thread
 
 from .base import BaseReportPdfView, BaseReportView
 
@@ -77,7 +78,7 @@ class DashboardView(DashboardReportMixin, BaseReportView):
         form = context["form"]
 
         if form.is_valid():
-            report = self.build_report(form.cleaned_data)
+            report = run_in_report_thread(self.build_report, form.cleaned_data)
             context["report"] = report
             context["pdf_url"] = self.get_pdf_url(report)
             context["charts"] = build_dashboard_charts(report)

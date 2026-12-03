@@ -71,6 +71,11 @@ def format_short(value) -> str:
     return f"{value:.0f}"
 
 
+def format_average(value) -> str:
+    """Среднее с одним знаком после запятой: 17,3."""
+    return f"{value:.1f}".replace(".", ",")
+
+
 def nice_ticks(max_value, count: int = 4) -> list[float]:
     """
     Деления оси от нуля с "круглым" шагом (1, 2, 5 * 10^n),
@@ -225,7 +230,20 @@ def build_dashboard_charts(report) -> dict[str, SvgChart]:
             f"Напитки: {format_money(point.drinks)} ₽"
             for point in report.revenue
         ],
-        width=1150,
+        width=760,
+        height=190,
+    )
+
+    weekdays = build_column_chart(
+        [row.label for row in report.weekdays],
+        [ChartSeries("Проходы", BLUE, [row.average for row in report.weekdays])],
+        [
+            f"{row.name}\n"
+            f"В среднем проходов: {format_average(row.average)}\n"
+            f"Всего: {row.passes} за {row.days} дн."
+            for row in report.weekdays
+        ],
+        width=380,
         height=190,
     )
 
@@ -274,6 +292,7 @@ def build_dashboard_charts(report) -> dict[str, SvgChart]:
 
     return {
         "revenue": revenue,
+        "weekdays": weekdays,
         "hourly": hourly,
         "locations": locations,
         "drinks": drinks,

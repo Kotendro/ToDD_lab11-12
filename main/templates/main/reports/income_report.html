@@ -7,16 +7,20 @@
         <th class="py-3 px-4 text-left text-sm font-semibold text-gray-700">Период</th>
         <th class="py-3 px-4 text-right text-sm font-semibold text-gray-700 whitespace-nowrap">Пополнения, ₽</th>
         <th class="py-3 px-4 text-right text-sm font-semibold text-gray-700 whitespace-nowrap">Возвраты, ₽</th>
-        <th class="py-3 px-4 text-right text-sm font-semibold text-gray-700 whitespace-nowrap">Итого, ₽</th>
+        <th class="py-3 px-4 text-right text-sm font-semibold text-gray-700 whitespace-nowrap">Выручка с проходов, ₽</th>
+        <th class="py-3 px-4 text-right text-sm font-semibold text-gray-700 whitespace-nowrap">Выручка кафе, ₽</th>
+        <th class="py-3 px-4 text-right text-sm font-semibold text-gray-700 whitespace-nowrap">Итого выручка, ₽</th>
     </tr>
 </thead>
 <tbody class="divide-y divide-gray-100">
     {% for row in report.rows %}
         <tr>
             <td class="py-3 px-4 text-gray-700">{{ row.month_label }}</td>
-            <td class="py-3 px-4 text-gray-700 text-right whitespace-nowrap">{{ row.topups|money }}</td>
-            <td class="py-3 px-4 text-gray-700 text-right whitespace-nowrap">{{ row.refunds|money }}</td>
-            <td class="py-3 px-4 text-gray-700 text-right whitespace-nowrap">{{ row.total|money }}</td>
+            <td class="py-3 px-4 text-gray-500 text-right whitespace-nowrap">{{ row.topups|money }}</td>
+            <td class="py-3 px-4 text-gray-500 text-right whitespace-nowrap">{{ row.refunds|money }}</td>
+            <td class="py-3 px-4 text-gray-700 text-right whitespace-nowrap">{{ row.passes|money }}</td>
+            <td class="py-3 px-4 text-gray-700 text-right whitespace-nowrap">{{ row.drinks|money }}</td>
+            <td class="py-3 px-4 text-gray-800 text-right whitespace-nowrap font-semibold">{{ row.total|money }}</td>
         </tr>
     {% endfor %}
 </tbody>
@@ -25,6 +29,8 @@
         <td class="py-3 px-4 text-gray-800">Всего</td>
         <td class="py-3 px-4 text-gray-800 text-right whitespace-nowrap">{{ report.total_topups|money }}</td>
         <td class="py-3 px-4 text-gray-800 text-right whitespace-nowrap">{{ report.total_refunds|money }}</td>
+        <td class="py-3 px-4 text-gray-800 text-right whitespace-nowrap">{{ report.total_passes|money }}</td>
+        <td class="py-3 px-4 text-gray-800 text-right whitespace-nowrap">{{ report.total_drinks|money }}</td>
         <td class="py-3 px-4 text-gray-800 text-right whitespace-nowrap">{{ report.total|money }}</td>
     </tr>
 </tfoot>
