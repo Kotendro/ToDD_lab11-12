@@ -8,7 +8,6 @@ from .base import BaseReportPdfView, BaseReportView
 class IncomeReportView(BaseReportView):
     """
     Страница отчёта о доходах.
-    Отчёт строится по балансовым операциям, поэтому нужен доступ к ним.
     """
 
     permission_required = "main.view_balanceoperation"

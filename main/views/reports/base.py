@@ -14,10 +14,6 @@ from main.views.common import ModelPermissionMixin
 class BaseReportView(ModelPermissionMixin, TemplateView):
     """
     Страница табличного отчёта за период.
-    Отчёт строится в отдельном потоке (main/reports/threads.py).
-
-    Наследник задаёт права, шаблон, форму периода, функцию построения
-    отчёта, заголовок и имя маршрута PDF-версии.
     """
 
     report_title = None
@@ -68,8 +64,6 @@ class BaseReportView(ModelPermissionMixin, TemplateView):
 
 
 class BaseReportPdfView(ModelPermissionMixin, View):
-    """Скачивание PDF-версии отчёта: данные и PDF формируются в отдельном потоке."""
-
     http_method_names = ["get"]
 
     form_class = None
@@ -85,7 +79,6 @@ class BaseReportPdfView(ModelPermissionMixin, View):
         )
 
     def build_report_pdf(self, cleaned_data):
-        """Отчёт и его PDF - выполняется целиком в потоке отчётов."""
         report = self.build_report(cleaned_data)
         return report, self.pdf_builder(report)
 

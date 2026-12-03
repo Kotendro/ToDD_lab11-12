@@ -12,26 +12,6 @@ from main.common.ownership import filter_owned, is_owner_model
 class ModelFilterForm(forms.Form):
     """
     Динамическая форма фильтрации по полям модели.
-
-    Имя каждого поля формы совпадает с ORM-лукапом, поэтому
-    cleaned_data можно сразу передать в queryset.filter(**...).
-
-    Как фильтруется каждый тип поля модели:
-        - choices        -> select, точное совпадение;
-        - ForeignKey     -> select связных объектов, точное совпадение;
-        - BooleanField   -> select Да/Нет;
-        - числа и время  -> диапазон "от" / "до" (__gte / __lte);
-        - DateTimeField  -> диапазон дат (__date__gte / __date__lte);
-        - остальное      -> текст, вхождение без учёта регистра (__icontains).
-
-    Ограничения ввода (только цифры, только буквы и т.д.) берутся
-    из main/common/input_rules.py - те же, что и у форм создания/редактирования.
-
-    Если передан owner_client, в select связных объектов попадают
-    только записи этого клиента (для доступа "только к своим данным").
-
-    Для шаблона собирается self.groups: список
-    {"label": подпись поля модели, "fields": [BoundField, ...]}.
     """
 
     def __init__(self, *args, model_fields, owner_client=None, **kwargs):

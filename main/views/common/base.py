@@ -35,7 +35,7 @@ class BaseModelListView(ModelPermissionMixin, ListView):
 
     template_name = "main/common/list.html"
     context_object_name = "rows"
-    paginate_by = 20
+    paginate_by = 15
     fields = None
     return_url_param = ReturnUrlMixin.return_url_param
     perm_action = "view"
@@ -98,10 +98,8 @@ class BaseModelListView(ModelPermissionMixin, ListView):
 
     def get_valid_page_url(self):
         """
-        Если page из query больше не существует (например, удалили
-        последний объект на последней странице или сузили фильтр),
+        Если page из query больше не существует,
         вернуть адрес ближайшей валидной страницы с теми же query.
-        Если page валидна - вернуть None.
         """
         page = self.request.GET.get(self.page_kwarg)
         if page is None:
@@ -147,7 +145,6 @@ class BaseModelListView(ModelPermissionMixin, ListView):
         """
         Варианты для кнопки "создать на основании": все модели,
         у которых есть ForeignKey на текущую модель и есть страничка создания.
-        Например, для Клиента - Ски-пасс (поле client).
         """
         options = []
         for relation in self.model._meta.related_objects:
@@ -272,7 +269,6 @@ class BaseModelCreateView(ModelPermissionMixin, BaseFormMixin, CreateView):
     """
     Вьюха - Общий шаблон для странички form при создании.
     Связные объекты (ForeignKey) можно подставить через query,
-    например ?client=5 - так работает "создать на основании".
     """
 
     perm_action = "add"
