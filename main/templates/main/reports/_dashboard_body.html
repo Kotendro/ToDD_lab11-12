@@ -23,24 +23,32 @@
 </div>
 
 <div class="{{ grid_class }} grid grid-rows-2 gap-3">
-    <section class="min-h-0 flex flex-col border border-gray-200 p-3">
-        <div class="flex items-center justify-between mb-1">
-            <h2 class="text-sm font-semibold text-gray-700">
-                Выручка {% if report.is_monthly %}по месяцам{% else %}по дням{% endif %}, ₽
-            </h2>
-            <div class="flex gap-4 text-sm text-gray-700">
-                {% for series in charts.revenue.legend %}
-                    <span class="flex items-center gap-1">
-                        <span class="inline-block w-3 h-3" style="background-color: {{ series.color }}"></span>
-                        {{ series.name }}
-                    </span>
-                {% endfor %}
+    <div class="min-h-0 grid grid-cols-3 gap-3">
+        <section class="col-span-2 min-h-0 flex flex-col border border-gray-200 p-3">
+            <div class="flex items-center justify-between mb-1">
+                <h2 class="text-sm font-semibold text-gray-700">
+                    Выручка {% if report.is_monthly %}по месяцам{% else %}по дням{% endif %}, ₽
+                </h2>
+                <div class="flex gap-4 text-sm text-gray-700">
+                    {% for series in charts.revenue.legend %}
+                        <span class="flex items-center gap-1">
+                            <span class="inline-block w-3 h-3" style="background-color: {{ series.color }}"></span>
+                            {{ series.name }}
+                        </span>
+                    {% endfor %}
+                </div>
             </div>
-        </div>
-        <div class="flex-1 min-h-0">
-            {% include "main/reports/_svg_chart.html" with chart=charts.revenue %}
-        </div>
-    </section>
+            <div class="flex-1 min-h-0">
+                {% include "main/reports/_svg_chart.html" with chart=charts.revenue %}
+            </div>
+        </section>
+        <section class="min-h-0 flex flex-col border border-gray-200 p-3">
+            <h2 class="text-sm font-semibold text-gray-700 mb-1">Средняя загрузка по дням недели (проходов в день)</h2>
+            <div class="flex-1 min-h-0">
+                {% include "main/reports/_svg_chart.html" with chart=charts.weekdays %}
+            </div>
+        </section>
+    </div>
 
     <div class="min-h-0 grid grid-cols-3 gap-3">
         <section class="min-h-0 flex flex-col border border-gray-200 p-3">

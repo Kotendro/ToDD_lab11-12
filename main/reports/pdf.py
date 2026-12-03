@@ -320,12 +320,29 @@ def _bar_drawing(width_mm, height_mm, title, labels, values, color, value_format
     return drawing
 
 
+def _charts_row(drawings, widths_mm) -> Table:
+    """Ряд графиков без отступов между ячейками."""
+    row = Table([drawings], colWidths=[width * mm for width in widths_mm])
+    row.setStyle(
+        TableStyle(
+            [
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ]
+        )
+    )
+    return row
+
+
 def build_dashboard_pdf(report) -> bytes:
     """
     Сформировать PDF дашборда на одной альбомной странице A4:
-    шапка с периодом, строка показателей, график выручки во всю ширину
-    и три графика под ним. Размеры подобраны так, чтобы всё
-    гарантированно помещалось на один лист.
+    шапка с периодом, строка показателей, график выручки и загрузка
+    по дням недели в верхнем ряду, три графика в нижнем.
+    Размеры подобраны так, чтобы всё гарантированно помещалось на один лист.
     """
     _register_fonts()
     title_style, normal_style, empty_style = _build_styles()
@@ -401,9 +418,10 @@ def build_dashboard_pdf(report) -> bytes:
     elements += [kpi_table, Spacer(1, 3 * mm)]
 
     period_word = "по месяцам" if report.is_monthly else "по дням"
-    elements.append(
+    small_width = page_width / 3
+    top_charts = [
         _column_drawing(
-            page_width,
+            small_width * 2 - 3,
             68,
             f"Выручка {period_word}, ₽",
             [point.label for point in report.revenue],
@@ -411,14 +429,18 @@ def build_dashboard_pdf(report) -> bytes:
                 ("Проходы", BLUE, [point.passes for point in report.revenue]),
                 ("Напитки", AMBER, [point.drinks for point in report.revenue]),
             ],
-            max_labels=20,
+            max_labels=15,
             legend=True,
-        )
-    )
-    elements.append(Spacer(1, 3 * mm))
-
-    small_width = page_width / 3
-    small_charts = [
+        ),
+        _column_drawing(
+            small_width - 3,
+            68,
+            "Средняя загрузка по дням недели",
+            [row.label for row in report.weekdays],
+            [("Проходы в день", BLUE, [row.average for row in report.weekdays])],
+        ),
+    ]
+    bottom_charts = [
         _column_drawing(
             small_width - 3,
             76,
@@ -446,19 +468,11 @@ def build_dashboard_pdf(report) -> bytes:
             format_short,
         ),
     ]
-    charts_table = Table([small_charts], colWidths=[small_width * mm] * 3)
-    charts_table.setStyle(
-        TableStyle(
-            [
-                ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-                ("TOPPADDING", (0, 0), (-1, -1), 0),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ]
-        )
-    )
-    elements.append(charts_table)
+    elements += [
+        _charts_row(top_charts, [small_width * 2, small_width]),
+        Spacer(1, 3 * mm),
+        _charts_row(bottom_charts, [small_width] * 3),
+    ]
 
     document.build(elements)
     return buffer.getvalue()
