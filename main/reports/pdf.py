@@ -97,13 +97,15 @@ def render_report_pdf(
     total_row: list[str] | None,
     col_widths: list[float],
     empty_message: str,
+    note: str | None = None,
 ) -> bytes:
     """
     Сформировать PDF-файл табличного отчёта.
 
     Ширины колонок задаются в миллиметрах. Первая колонка
     выравнивается по левому краю, остальные - по правому.
-    Итоговая строка выделяется жирным, если она передана.
+    Итоговая строка выделяется жирным, если она передана,
+    note - пояснение под таблицей.
     """
     _register_fonts()
     title_style, normal_style, empty_style = _build_styles()
@@ -133,7 +135,21 @@ def render_report_pdf(
     if not report.has_data:
         elements.append(Paragraph(empty_message, empty_style))
     else:
-        data = [header, *rows]
+        header_style = ParagraphStyle(
+            "ReportHeader",
+            fontName="NotoSans-Bold",
+            fontSize=9,
+            leading=11,
+            textColor=colors.HexColor("#111827"),
+        )
+        header_right_style = ParagraphStyle("ReportHeaderRight", parent=header_style, alignment=2)
+        data = [
+            [
+                Paragraph(title, header_style if index == 0 else header_right_style)
+                for index, title in enumerate(header)
+            ],
+            *rows,
+        ]
         if total_row:
             data.append(total_row)
 
@@ -164,6 +180,8 @@ def render_report_pdf(
         )
         table.setStyle(TableStyle(style))
         elements.append(table)
+        if note:
+            elements += [Spacer(1, 3 * mm), Paragraph(note, empty_style)]
 
     document.build(elements)
     return buffer.getvalue()
@@ -174,12 +192,21 @@ def build_income_report_pdf(report) -> bytes:
     return render_report_pdf(
         title="Отчёт о доходах",
         report=report,
-        header=["Период", "Пополнения, ₽", "Возвраты, ₽", "Итого, ₽"],
+        header=[
+            "Период",
+            "Пополнения, ₽",
+            "Возвраты, ₽",
+            "Выручка с проходов, ₽",
+            "Выручка кафе, ₽",
+            "Итого выручка, ₽",
+        ],
         rows=[
             [
                 row.month_label,
                 format_money(row.topups),
                 format_money(row.refunds),
+                format_money(row.passes),
+                format_money(row.drinks),
                 format_money(row.total),
             ]
             for row in report.rows
@@ -188,9 +215,11 @@ def build_income_report_pdf(report) -> bytes:
             "Всего",
             format_money(report.total_topups),
             format_money(report.total_refunds),
+            format_money(report.total_passes),
+            format_money(report.total_drinks),
             format_money(report.total),
         ],
-        col_widths=[40, 45, 45, 45],
+        col_widths=[22, 30, 28, 34, 30, 36],
         empty_message="Операций за выбранный период нет.",
     )
 
