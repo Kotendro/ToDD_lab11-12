@@ -384,12 +384,12 @@ def build_dashboard_pdf(report) -> bytes:
         rightMargin=12 * mm,
         topMargin=10 * mm,
         bottomMargin=10 * mm,
-        title="Дашборд",
+        title="Выручка и загрузка курорта",
         author="ToDD",
     )
 
     elements = [
-        Paragraph("Дашборд", title_style),
+        Paragraph("Выручка и загрузка курорта", title_style),
         Paragraph(
             f"Период: {report.period_label} · Локация: {report.location_label} · "
             f"Сформирован: {format_date(timezone.localdate())}",

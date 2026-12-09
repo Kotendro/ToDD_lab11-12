@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 from django.contrib import messages
 from django.db import models
 from django.db.models import ProtectedError, RestrictedError
+from django.forms import ModelChoiceField
 from django.shortcuts import redirect
 from django.urls import NoReverseMatch, reverse
 from django.views.generic import (
@@ -20,6 +21,16 @@ from django.views.generic import (
 )
 
 from main.common.filters import ModelFilterForm
+from main.common.form_drafts import (
+    DRAFT_PARAM,
+    PICK_PARAM,
+    PICKED_PARAM,
+    add_query,
+    get_draft,
+    pop_draft,
+    save_draft,
+)
+from main.common.widgets import RelatedPickerWidget
 from main.common.input_rules import apply_input_rule
 from main.common.ownership import filter_owned, get_user_client, has_owner_access
 
@@ -242,10 +253,39 @@ class BaseModelListView(ModelPermissionMixin, ListView):
             )
 
         context["rows"] = rows
+        context["pick"] = self.get_pick_context()
         return context
+
+    def get_pick_context(self):
+        """
+        Режим выбора записи для формы (?pick=<ключ черновика>):
+        вместо кнопок создания/изменения - "Выбрать" и "Отмена".
+        "Выбрать" возвращает на форму с параметрами draft и picked=<pk>.
+        """
+        key = self.request.GET.get(PICK_PARAM)
+        draft = get_draft(self.request, key)
+        if draft is None:
+            return None
+
+        return_url = add_query(draft["return_url"], **{DRAFT_PARAM: key})
+        return {
+            "form_title": draft["form_title"],
+            "field_title": draft["field_title"],
+            "select_url": f"{return_url}&{PICKED_PARAM}=",
+            "cancel_url": return_url,
+        }
 
 
 class BaseFormMixin(ReturnUrlMixin):
+    """
+    Общая логика форм создания и редактирования.
+
+    Связанные записи (ForeignKey) выбираются не из выпадающего списка,
+    а на странице списка: кнопка "Выбрать..." сохраняет введённое
+    в черновик и переводит на список, после выбора форма открывается
+    снова с теми же данными и выбранной записью.
+    """
+
     template_name = "main/common/form.html"
     fields = "__all__"
 
@@ -253,11 +293,79 @@ class BaseFormMixin(ReturnUrlMixin):
         return self.get_return_url()
 
     def get_form(self, form_class=None):
-        """Форма с ограничениями ввода по типам полей модели."""
+        """Форма с ограничениями ввода и выбором связанных записей через список."""
         form = super().get_form(form_class)
         for name, form_field in form.fields.items():
             apply_input_rule(form_field, self.model._meta.get_field(name))
+            if isinstance(form_field, ModelChoiceField):
+                form_field.widget = RelatedPickerWidget(
+                    form_field.queryset.model,
+                    attrs=form_field.widget.attrs,
+                )
         return form
+
+    def get_initial(self):
+        """
+        Если вернулись со страницы выбора (?draft=...&picked=...),
+        восстановить введённые раньше значения и подставить выбранную запись.
+        """
+        initial = super().get_initial()
+        draft = pop_draft(self.request, self.request.GET.get(DRAFT_PARAM))
+        if draft is None:
+            return initial
+
+        for name, values in draft["data"].items():
+            initial[name] = values if len(values) > 1 else values[0]
+        for field in self.model._meta.fields:
+            if isinstance(field, models.BooleanField) and field.name not in draft["data"]:
+                initial[field.name] = False
+
+        picked = self.request.GET.get(PICKED_PARAM)
+        if picked:
+            initial[draft["field_name"]] = picked
+        return initial
+
+    def post(self, request, *args, **kwargs):
+        field_name = request.POST.get(PICK_PARAM)
+        if field_name:
+            return self.start_pick(field_name)
+        return super().post(request, *args, **kwargs)
+
+    def start_pick(self, field_name):
+        """
+        Нажата кнопка "Выбрать..." у поля field_name: форма не проверяется
+        и не сохраняется, введённое кладётся в черновик, а пользователь
+        переходит на список связанной модели в режиме выбора.
+        """
+        model_field = self.model._meta.get_field(field_name)
+        if not isinstance(model_field, models.ForeignKey):
+            return redirect(self.request.get_full_path())
+
+        data = self.request.POST.copy()
+        for key in ("csrfmiddlewaretoken", PICK_PARAM):
+            data.pop(key, None)
+
+        key = save_draft(
+            self.request,
+            data=dict(data.lists()),
+            field_name=field_name,
+            return_url=self.get_form_url(),
+            form_title=self.get_form_title(),
+            field_title=str(model_field.verbose_name),
+        )
+        related_list_url = reverse(f"main:{model_field.related_model._meta.model_name}_list")
+        return redirect(add_query(related_list_url, **{PICK_PARAM: key}))
+
+    def get_form_url(self):
+        """Адрес формы без параметров черновика - сюда вернёмся после выбора."""
+        query = self.request.GET.copy()
+        for key in (DRAFT_PARAM, PICKED_PARAM):
+            query.pop(key, None)
+        query_string = query.urlencode()
+        return f"{self.request.path}?{query_string}" if query_string else self.request.path
+
+    def get_form_title(self):
+        return self.model._meta.verbose_name
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -285,6 +393,9 @@ class BaseModelCreateView(ModelPermissionMixin, BaseFormMixin, CreateView):
         context["title"] = f"Добавление: {self.model._meta.verbose_name}"
         return context
 
+    def get_form_title(self):
+        return f"Добавление: {self.model._meta.verbose_name}"
+
 
 class BaseModelUpdateView(ModelPermissionMixin, BaseFormMixin, UpdateView):
     """
@@ -297,6 +408,13 @@ class BaseModelUpdateView(ModelPermissionMixin, BaseFormMixin, UpdateView):
         context = super().get_context_data(**kwargs)
         context["title"] = f"Редактирование: {self.object}"
         return context
+
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        return super().post(request, *args, **kwargs)
+
+    def get_form_title(self):
+        return f"Редактирование: {self.object}"
 
 
 class BaseModelDeleteView(ModelPermissionMixin, ReturnUrlMixin, DeleteView):

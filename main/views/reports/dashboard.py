@@ -44,7 +44,7 @@ class DashboardView(DashboardReportMixin, BaseReportView):
     """
 
     template_name = "main/reports/dashboard.html"
-    report_title = "Дашборд"
+    report_title = "Выручка и загрузка курорта"
 
     def get_form(self):
         if self.request.GET:
@@ -91,7 +91,7 @@ class DashboardReportView(DashboardReportMixin, BaseReportView):
     """Страница отчёта-дашборда: параметры, предпросмотр и сохранение в PDF."""
 
     template_name = "main/reports/dashboard_report.html"
-    report_title = "Отчёт-дашборд"
+    report_title = "Отчёт о выручке и загрузке курорта"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -104,4 +104,4 @@ class DashboardReportPdfView(DashboardReportMixin, BaseReportPdfView):
     """Скачивание дашборда одной страницей PDF."""
 
     pdf_builder = staticmethod(build_dashboard_pdf)
-    filename_prefix = "dashboard"
+    filename_prefix = "revenue_and_load"

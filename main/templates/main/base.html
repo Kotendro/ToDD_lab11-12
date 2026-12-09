@@ -15,7 +15,7 @@
         <nav class="container flex gap-4 px-4">
             <a href="{% url 'main:index' %}" class="text-white hover:text-gray-300">Главная</a>
             {% if perms.main.view_balanceoperation and perms.main.view_passlog and perms.main.view_drinkpurchase %}
-                <a href="{% url 'main:dashboard' %}" class="text-white hover:text-gray-300">Дашборд</a>
+                <a href="{% url 'main:dashboard' %}" class="text-white hover:text-gray-300">Выручка и загрузка</a>
             {% endif %}
             <form method="post" action="{% url 'account:logout' %}" class="inline">
                 {% csrf_token %}
