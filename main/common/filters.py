@@ -10,9 +10,7 @@ from main.common.ownership import filter_owned, is_owner_model
 
 
 class ModelFilterForm(forms.Form):
-    """
-    Динамическая форма фильтрации по полям модели.
-    """
+    """Динамическая форма фильтрации по полям модели."""
 
     def __init__(self, *args, model_fields, owner_client=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -22,7 +20,6 @@ class ModelFilterForm(forms.Form):
         for model_field in model_fields:
             names = self.add_filter_fields(model_field)
 
-            # Даты и время уже с нативными инпутами, остальным - ограничения ввода
             if not isinstance(model_field, (models.DateField, models.TimeField)):
                 for name in names:
                     apply_input_rule(self.fields[name], model_field)
@@ -35,10 +32,7 @@ class ModelFilterForm(forms.Form):
             )
 
     def add_filter_fields(self, model_field):
-        """
-        Добавить в форму поля фильтрации для одного поля модели.
-        Возвращает список имён добавленных полей формы.
-        """
+        """Добавить в форму поля фильтрации для одного поля модели."""
         name = model_field.name
         label = model_field.verbose_name
 
@@ -133,7 +127,7 @@ class ModelFilterForm(forms.Form):
         return [lookup]
 
     def add_range_fields(self, lookup, label, field_class, widget_class, attrs):
-        """Добавить пару полей "от" / "до" для лукапа."""
+        """Добавить пару полей от/до"""
         names = []
         for suffix, placeholder in (("gte", "от"), ("lte", "до")):
             name = f"{lookup}__{suffix}"
@@ -147,9 +141,7 @@ class ModelFilterForm(forms.Form):
 
     def get_filters(self):
         """
-        Словарь для queryset.filter(**...).
-        Берутся только заполненные и прошедшие валидацию поля,
-        поэтому кривое значение в одном фильтре не ломает остальные.
+        Словарь для queryset.filter(**...)
         """
         if not self.is_bound:
             return {}

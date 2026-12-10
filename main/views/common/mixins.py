@@ -11,9 +11,7 @@ from main.common.ownership import has_owner_access
 
 
 class ModelPermissionMixin(PermissionRequiredMixin):
-    """
-    Миксин - доступ к вьюхе по правам пользователя.
-    """
+    """Миксин - доступ к вьюхе по правам пользователя."""
 
     perm_action = None
 
@@ -37,11 +35,7 @@ class ModelPermissionMixin(PermissionRequiredMixin):
 
 
 class ReturnUrlMixin:
-    """
-    Миксин - адрес возврата на list после операции.
-    Адрес берётся из параметра next (GET или POST), чтобы пользователь
-    вернулся на ту же страницу со всеми query (page, сортировка, фильтры).
-    """
+    """Миксин - адрес возврата на list после операции."""
 
     return_url_param = "next"
 

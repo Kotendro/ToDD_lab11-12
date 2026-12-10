@@ -43,7 +43,7 @@ class SvgLine:
 
 @dataclass(frozen=True)
 class SvgMark:
-    """Один столбец/полоса: область наведения, закрашенные части и подсказка."""
+    """область наведения и подсказка."""
 
     hit: SvgRect
     rects: list[SvgRect]
@@ -62,7 +62,6 @@ class SvgChart:
 
 
 def format_short(value) -> str:
-    """Короткая подпись оси: 950, 12 тыс, 1,2 млн."""
     value = float(value)
     if abs(value) >= 1_000_000:
         return f"{value / 1_000_000:.1f}".rstrip("0").rstrip(".").replace(".", ",") + " млн"
@@ -72,15 +71,10 @@ def format_short(value) -> str:
 
 
 def format_average(value) -> str:
-    """Среднее с одним знаком после запятой: 17,3."""
     return f"{value:.1f}".replace(".", ",")
 
 
 def nice_ticks(max_value, count: int = 4) -> list[float]:
-    """
-    Деления оси от нуля с "круглым" шагом (1, 2, 5 * 10^n),
-    последнее деление не меньше max_value.
-    """
     max_value = float(max_value)
     if max_value <= 0:
         return [0.0, 1.0]
@@ -107,11 +101,7 @@ def build_column_chart(
     height: int = 200,
     max_labels: int = 15,
 ) -> SvgChart:
-    """
-    Вертикальные столбцы, несколько серий складываются в стопку.
-    Подписи по оси X прореживаются до max_labels, вся точная
-    информация - в подсказке столбца (tooltips[i]).
-    """
+    """Вертикальные столбцы, несколько серий складываются в стопку."""
     left, right, top, bottom = 44, 6, 8, 20
     plot_width = width - left - right
     plot_height = height - top - bottom
@@ -174,10 +164,6 @@ def build_bar_chart(
     height: int = 200,
     label_width: int = 110,
 ) -> SvgChart:
-    """
-    Горизонтальные полосы с подписью категории слева
-    и значением справа от полосы.
-    """
     right, top, bottom = 56, 4, 4
     plot_width = width - label_width - right
     plot_height = height - top - bottom

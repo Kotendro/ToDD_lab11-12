@@ -17,7 +17,7 @@ class IndexView(TemplateView):
     template_name = "main/common/index.html"
 
     def get_client_summary(self):
-        """Краткая сводка для пользователя-клиента: ФИО и общий баланс ски-пассов."""
+        """ФИО и общий баланс ски-пассов."""
         client = get_user_client(self.request.user)
         if client is None:
             return None
@@ -50,11 +50,12 @@ class IndexView(TemplateView):
 
         sections = []
         for group_title, model_names in MODEL_GROUPS.items():
-            items = [
-                available_models[name]
-                for name in model_names
-                if name in available_models
-            ]
+            
+            items = []
+            for name in model_names:
+                if name in available_models:
+                    items.append(available_models[name])
+                    
             if items:
                 sections.append(
                     {
@@ -63,14 +64,14 @@ class IndexView(TemplateView):
                     }
                 )
 
-        report_items = [
-            {
-                "title": title,
-                "url": reverse(url_name),
-            }
-            for title, url_name, permissions in REPORTS
-            if user.has_perms(permissions)
-        ]
+        report_items = []
+        for title, url_name, permissions in REPORTS:
+            if user.has_perms(permissions):
+                report_items.append({
+                    "title": title,
+                    "url": reverse(url_name),
+                })
+                
         if report_items:
             sections.append({"group": "Отчёты", "items": report_items})
 

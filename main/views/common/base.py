@@ -40,8 +40,6 @@ from .mixins import ModelPermissionMixin, ReturnUrlMixin
 class BaseModelListView(ModelPermissionMixin, ListView):
     """
     Вьюха - Общий шаблон для странички list.
-    Поддерживает сортировку, фильтрацию, пагинацию
-    и кнопку "создать на основании".
     """
 
     template_name = "main/common/list.html"
@@ -71,7 +69,7 @@ class BaseModelListView(ModelPermissionMixin, ListView):
         return None
 
     def get_filter_form(self):
-        """Форма фильтров по текущим GET-параметрам (создаётся один раз)."""
+        """Форма фильтров по текущим GET-параметрам."""
         if not hasattr(self, "_filter_form"):
             self._filter_form = ModelFilterForm(
                 self.request.GET,
@@ -148,15 +146,12 @@ class BaseModelListView(ModelPermissionMixin, ListView):
         return super().get(request, *args, **kwargs)
 
     def with_return_url(self, url, **params):
-        """Добавить к url параметр next с текущим адресом list и доп. параметры."""
+        """Добавить к url параметр next с текущим адресом list."""
         params[self.return_url_param] = self.request.get_full_path()
         return f"{url}?{urlencode(params)}"
 
     def get_based_on_options(self):
-        """
-        Варианты для кнопки "создать на основании": все модели,
-        у которых есть ForeignKey на текущую модель и есть страничка создания.
-        """
+        """ Варианты для кнопки "создать на основании" """
         options = []
         for relation in self.model._meta.related_objects:
             if not isinstance(relation.field, models.ForeignKey):
@@ -257,11 +252,7 @@ class BaseModelListView(ModelPermissionMixin, ListView):
         return context
 
     def get_pick_context(self):
-        """
-        Режим выбора записи для формы (?pick=<ключ черновика>):
-        вместо кнопок создания/изменения - "Выбрать" и "Отмена".
-        "Выбрать" возвращает на форму с параметрами draft и picked=<pk>.
-        """
+        """Режим выбора записи для формы"""
         key = self.request.GET.get(PICK_PARAM)
         draft = get_draft(self.request, key)
         if draft is None:
@@ -277,14 +268,7 @@ class BaseModelListView(ModelPermissionMixin, ListView):
 
 
 class BaseFormMixin(ReturnUrlMixin):
-    """
-    Общая логика форм создания и редактирования.
-
-    Связанные записи (ForeignKey) выбираются не из выпадающего списка,
-    а на странице списка: кнопка "Выбрать..." сохраняет введённое
-    в черновик и переводит на список, после выбора форма открывается
-    снова с теми же данными и выбранной записью.
-    """
+    """Общая логика форм создания и редактирования."""
 
     template_name = "main/common/form.html"
     fields = "__all__"
@@ -305,10 +289,7 @@ class BaseFormMixin(ReturnUrlMixin):
         return form
 
     def get_initial(self):
-        """
-        Если вернулись со страницы выбора (?draft=...&picked=...),
-        восстановить введённые раньше значения и подставить выбранную запись.
-        """
+        """Восстановить введённые по draft=... picked=...."""
         initial = super().get_initial()
         draft = pop_draft(self.request, self.request.GET.get(DRAFT_PARAM))
         if draft is None:
@@ -332,11 +313,7 @@ class BaseFormMixin(ReturnUrlMixin):
         return super().post(request, *args, **kwargs)
 
     def start_pick(self, field_name):
-        """
-        Нажата кнопка "Выбрать..." у поля field_name: форма не проверяется
-        и не сохраняется, введённое кладётся в черновик, а пользователь
-        переходит на список связанной модели в режиме выбора.
-        """
+        """кнопка "Выбрать..." """
         model_field = self.model._meta.get_field(field_name)
         if not isinstance(model_field, models.ForeignKey):
             return redirect(self.request.get_full_path())
@@ -357,7 +334,6 @@ class BaseFormMixin(ReturnUrlMixin):
         return redirect(add_query(related_list_url, **{PICK_PARAM: key}))
 
     def get_form_url(self):
-        """Адрес формы без параметров черновика - сюда вернёмся после выбора."""
         query = self.request.GET.copy()
         for key in (DRAFT_PARAM, PICKED_PARAM):
             query.pop(key, None)
@@ -376,7 +352,6 @@ class BaseFormMixin(ReturnUrlMixin):
 class BaseModelCreateView(ModelPermissionMixin, BaseFormMixin, CreateView):
     """
     Вьюха - Общий шаблон для странички form при создании.
-    Связные объекты (ForeignKey) можно подставить через query,
     """
 
     perm_action = "add"

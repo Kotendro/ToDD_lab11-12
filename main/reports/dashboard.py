@@ -62,7 +62,6 @@ class DrinkSales:
 
 @dataclass(frozen=True)
 class WeekdayLoad:
-    """Загрузка в один день недели: всего проходов и сколько таких дней было в периоде."""
 
     index: int
     passes: int
@@ -125,7 +124,6 @@ def _to_date(value: datetime | date) -> date:
 
 
 def _iter_periods(first: date, last: date, monthly: bool):
-    """Все дни (или первые числа месяцев) от first до last включительно."""
     current = first.replace(day=1) if monthly else first
     while current <= last:
         yield current
@@ -136,7 +134,6 @@ def _iter_periods(first: date, last: date, monthly: bool):
 
 
 def _sum_by_period(queryset, datetime_field: str, amount_field: str, monthly: bool):
-    """Словарь {день или месяц: сумма amount_field}."""
     trunc = TruncMonth if monthly else TruncDate
     values = (
         queryset.annotate(period=trunc(datetime_field))
@@ -153,11 +150,7 @@ def _sum_by_period(queryset, datetime_field: str, amount_field: str, monthly: bo
 
 
 def _build_revenue(passes, drinks, period_start, period_end):
-    """
-    Выручка по дням, а если период длиннее DAILY_MAX_DAYS - по месяцам.
-    Границы берутся из периода, а без него - из первой и последней записи.
-    Дни (месяцы) без продаж заполняются нулями.
-    """
+
     first, last = period_start, period_end
     if first is None or last is None:
         bounds = []
@@ -188,12 +181,7 @@ def _build_revenue(passes, drinks, period_start, period_end):
 
 
 def _build_weekdays(success, period_start, period_end):
-    """
-    Средняя загрузка по дням недели: успешные проходы за каждый день недели,
-    делённые на число таких дней в периоде (в периоде может быть, например,
-    5 понедельников и 4 вторника - сумма их бы не сравнила честно).
-    Без периода границы берутся из первого и последнего прохода.
-    """
+
     first, last = period_start, period_end
     if first is None or last is None:
         bounds = success.aggregate(first=Min("pass_datetime"), last=Max("pass_datetime"))
@@ -223,14 +211,7 @@ def build_dashboard_report(
     period_end: date | None = None,
     location: Location | None = None,
 ) -> DashboardReport:
-    """
-    Собрать данные дашборда за период (и, если задана, по одной локации).
-
-    Выручка - списания за успешные проходы и покупки напитков.
-    Пополнения балансов не привязаны к локации, поэтому считаются
-    по всему курорту. Активные ски-пассы - те, по которым был
-    хотя бы один проход или покупка за период.
-    """
+    """Собрать данные дашборда за период."""
     if period_start and period_end and period_start > period_end:
         raise ValueError("Дата начала периода не может быть позже даты окончания.")
 

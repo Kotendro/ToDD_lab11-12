@@ -8,14 +8,7 @@ from main.common.form_drafts import PICK_PARAM
 
 
 class RelatedPickerWidget(forms.Widget):
-    """
-    Выбор связанной записи через страницу списка вместо огромного select.
-
-    Рисует скрытое поле со значением (pk), поле только для чтения с названием
-    выбранной записи и кнопку "Выбрать...". Кнопка отправляет форму с
-    параметром pick=<имя поля> - вьюха сохраняет введённое в черновик
-    и переводит на список связанной модели (main/views/common/base.py).
-    """
+    """Выбор связанной записи"""
 
     template_name = "main/widgets/related_picker.html"
 

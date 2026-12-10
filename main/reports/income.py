@@ -19,7 +19,6 @@ from .common import (
 
 
 def _iter_months(first_month: date, last_month: date):
-    """Все первые числа месяцев от first_month до last_month включительно."""
     current = first_month
     while current <= last_month:
         yield current
@@ -27,7 +26,6 @@ def _iter_months(first_month: date, last_month: date):
 
 
 def _month_from_value(value: datetime | date) -> date:
-    """Первое число месяца из значения TruncMonth."""
     if isinstance(value, datetime):
         if timezone.is_aware(value):
             value = timezone.localtime(value)
@@ -36,11 +34,6 @@ def _month_from_value(value: datetime | date) -> date:
 
 
 def _sum_by_month(queryset, datetime_field: str, **sums) -> dict[date, dict[str, Decimal]]:
-    """
-    Суммы по календарным месяцам одним запросом GROUP BY.
-    sums - именованные агрегаты, например topups=Sum("amount", filter=...).
-    Результат: {первое число месяца: {имя агрегата: сумма}}.
-    """
     values = (
         queryset.annotate(month=TruncMonth(datetime_field))
         .values("month")
@@ -88,18 +81,7 @@ def build_income_report(
     period_start: date | None = None,
     period_end: date | None = None,
 ) -> IncomeReport:
-    """
-    Построить отчёт о доходах по месяцам из трёх таблиц.
 
-    Выручка - то, что клиенты реально потратили: списания за успешные
-    проходы (PassLog) и покупки в кафе (DrinkPurchase). Итог - их сумма.
-    Пополнения и возвраты (BalanceOperation) - это движение денег
-    на балансах карт, а не доход: деньги с баланса можно вернуть,
-    поэтому они показываются отдельно и в итог не входят.
-
-    Если период не задан, берутся месяцы от первой до последней записи
-    в любой из таблиц. Месяцы без данных выводятся с нулями.
-    """
     if period_start and period_end and period_start > period_end:
         raise ValueError("Дата начала периода не может быть позже даты окончания.")
 
