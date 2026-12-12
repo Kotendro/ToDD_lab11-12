@@ -29,7 +29,6 @@ _FONTS_REGISTERED = False
 
 
 def _register_fonts() -> None:
-    """Зарегистрировать шрифты с кириллицей для ReportLab."""
     global _FONTS_REGISTERED
     if _FONTS_REGISTERED:
         return
@@ -50,7 +49,6 @@ def _register_fonts() -> None:
 
 
 def _build_styles() -> tuple[ParagraphStyle, ParagraphStyle, ParagraphStyle]:
-    """Стили заголовка, обычного текста и сообщения о пустом отчёте."""
     title_style = ParagraphStyle(
         "ReportTitle",
         fontName="NotoSans-Bold",
@@ -75,7 +73,6 @@ def _build_styles() -> tuple[ParagraphStyle, ParagraphStyle, ParagraphStyle]:
 
 
 def build_pdf_filename(prefix: str, report: PeriodReport) -> str:
-    """Имя файла с отчётом (только ASCII, чтобы не ломать заголовки)."""
     if report.period_start and report.period_end:
         return (
             f"{prefix}_"
@@ -99,14 +96,7 @@ def render_report_pdf(
     empty_message: str,
     note: str | None = None,
 ) -> bytes:
-    """
-    Сформировать PDF-файл табличного отчёта.
 
-    Ширины колонок задаются в миллиметрах. Первая колонка
-    выравнивается по левому краю, остальные - по правому.
-    Итоговая строка выделяется жирным, если она передана,
-    note - пояснение под таблицей.
-    """
     _register_fonts()
     title_style, normal_style, empty_style = _build_styles()
 
@@ -188,7 +178,6 @@ def render_report_pdf(
 
 
 def build_income_report_pdf(report) -> bytes:
-    """Сформировать PDF-файл отчёта о доходах."""
     return render_report_pdf(
         title="Отчёт о доходах",
         report=report,
@@ -225,7 +214,6 @@ def build_income_report_pdf(report) -> bytes:
 
 
 def build_location_visit_report_pdf(report) -> bytes:
-    """Сформировать PDF-файл отчёта о посещаемости локаций."""
     return render_report_pdf(
         title="Отчёт о посещаемости локаций",
         report=report,
@@ -249,7 +237,6 @@ def build_location_visit_report_pdf(report) -> bytes:
 
 
 def _chart_drawing(width_mm: float, height_mm: float, title: str) -> Drawing:
-    """Пустой рисунок графика с заголовком в левом верхнем углу."""
     drawing = Drawing(width_mm * mm, height_mm * mm)
     drawing.add(
         String(
@@ -280,10 +267,7 @@ def _style_axis_labels(chart) -> None:
 def _column_drawing(
     width_mm, height_mm, title, labels, series, max_labels=15, legend=False
 ) -> Drawing:
-    """
-    Вертикальные столбцы (несколько серий - стопкой).
-    series - список (название, цвет, значения); подписи оси X прореживаются.
-    """
+
     drawing = _chart_drawing(width_mm, height_mm, title)
     chart = VerticalBarChart()
     chart.x = 30
@@ -350,7 +334,6 @@ def _bar_drawing(width_mm, height_mm, title, labels, values, color, value_format
 
 
 def _charts_row(drawings, widths_mm) -> Table:
-    """Ряд графиков без отступов между ячейками."""
     row = Table([drawings], colWidths=[width * mm for width in widths_mm])
     row.setStyle(
         TableStyle(
@@ -367,12 +350,6 @@ def _charts_row(drawings, widths_mm) -> Table:
 
 
 def build_dashboard_pdf(report) -> bytes:
-    """
-    Сформировать PDF дашборда на одной альбомной странице A4:
-    шапка с периодом, строка показателей, график выручки и загрузка
-    по дням недели в верхнем ряду, три графика в нижнем.
-    Размеры подобраны так, чтобы всё гарантированно помещалось на один лист.
-    """
     _register_fonts()
     title_style, normal_style, empty_style = _build_styles()
 
@@ -384,12 +361,12 @@ def build_dashboard_pdf(report) -> bytes:
         rightMargin=12 * mm,
         topMargin=10 * mm,
         bottomMargin=10 * mm,
-        title="Дашборд",
+        title="Выручка и загрузка курорта",
         author="ToDD",
     )
 
     elements = [
-        Paragraph("Дашборд", title_style),
+        Paragraph("Выручка и загрузка курорта", title_style),
         Paragraph(
             f"Период: {report.period_label} · Локация: {report.location_label} · "
             f"Сформирован: {format_date(timezone.localdate())}",

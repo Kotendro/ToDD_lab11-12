@@ -20,7 +20,6 @@ CLIENT_OWNER_LOOKUPS = {
 
 
 def get_user_client(user):
-    """Клиент, привязанный к пользователю, или None."""
     if not user.is_authenticated:
         return None
     try:
@@ -40,11 +39,7 @@ def filter_owned(queryset, client):
 
 
 def has_owner_access(user, model):
-    """
-    Доступ "только к своим данным": у пользователя нет общего права
-    на просмотр модели, но модель принадлежит клиенту и пользователь
-    к клиенту привязан.
-    """
+    """Доступ к своим данным."""
     opts = model._meta
     return (
         not user.has_perm(f"{opts.app_label}.view_{opts.model_name}")

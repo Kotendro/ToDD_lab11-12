@@ -17,5 +17,5 @@ REPORTS = [
         "main:location_visits_report",
         ("main.view_passlog",),
     ),
-    ("Отчёт-дашборд", "main:dashboard_report", DASHBOARD_PERMISSIONS),
+    ("Отчёт о выручке и загрузке курорта", "main:dashboard_report", DASHBOARD_PERMISSIONS),
 ]

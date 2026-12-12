@@ -12,9 +12,7 @@ from main.views.common import ModelPermissionMixin
 
 
 class BaseReportView(ModelPermissionMixin, TemplateView):
-    """
-    Страница табличного отчёта за период.
-    """
+    """Страница табличного отчёта за период."""
 
     report_title = None
     form_class = None

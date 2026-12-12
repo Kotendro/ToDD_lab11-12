@@ -33,15 +33,7 @@ def build_location_visit_report(
     period_start: date | None = None,
     period_end: date | None = None,
 ) -> LocationVisitReport:
-    """
-    Построить отчёт о посещаемости локаций по журналу проходов.
 
-    Учитываются только успешные проходы (result=success).
-    Строка отчёта - локация: количество проходов через её турникеты
-    и сумма списанных за эти проходы денег.
-    Показываются только локации, которые посещали за период.
-    Сортировка - по количеству посещений, затем по названию.
-    """
     if period_start and period_end and period_start > period_end:
         raise ValueError("Дата начала периода не может быть позже даты окончания.")
 

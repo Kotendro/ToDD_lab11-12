@@ -21,12 +21,7 @@ def format_month(value: date) -> str:
 
 
 def format_money(value: Decimal | int | float | None) -> str:
-    """
-    Денежная сумма в русском формате: 1 234 567,89.
-
-    В отчётах возвраты показываются положительной суммой,
-    поэтому знак минус здесь нужен только для общего итога.
-    """
+    """Денежная сумма в формате: 1 234 567,89."""
     if value is None:
         value = ZERO
 
@@ -49,7 +44,6 @@ def filter_by_period(
     period_start: date | None = None,
     period_end: date | None = None,
 ):
-    """Ограничить queryset по дате поля field_name (включительно)."""
     if period_start:
         queryset = queryset.filter(**{f"{field_name}__date__gte": period_start})
     if period_end:
@@ -59,7 +53,7 @@ def filter_by_period(
 
 @dataclass(frozen=True)
 class PeriodReport:
-    """Общая часть отчёта: период и его текстовая подпись."""
+    """период и его текстовая подпись."""
 
     period_start: date | None = None
     period_end: date | None = None

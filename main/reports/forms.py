@@ -4,13 +4,7 @@ from main.models import Location
 
 
 class PeriodReportForm(forms.Form):
-    """
-    Параметры отчёта за период.
-
-    Обе даты необязательны: если они не заполнены, отчёт строится
-    за всё время. Если заполнена только одна дата - это ошибка,
-    потому что период задаётся двумя точными датами.
-    """
+    """Параметры отчёта за период."""
 
     period_start = forms.DateField(
         label="Начало периода",
@@ -50,15 +44,14 @@ class PeriodReportForm(forms.Form):
 
 
 class IncomeReportForm(PeriodReportForm):
-    """Параметры отчёта о доходах."""
+    pass
 
 
 class LocationVisitReportForm(PeriodReportForm):
-    """Параметры отчёта о посещаемости локаций."""
+    pass
 
 
 class DashboardForm(PeriodReportForm):
-    """Параметры дашборда: период и, при необходимости, одна локация."""
 
     location = forms.ModelChoiceField(
         label="Локация",
